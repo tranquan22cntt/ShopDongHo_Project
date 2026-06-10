@@ -1,0 +1,907 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.Order>
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Thống kê doanh thu";
+
+    decimal totalRevenue = 0;
+    if (ViewBag.TotalRevenue != null)
+    {
+        totalRevenue = Convert.ToDecimal(ViewBag.TotalRevenue);
+    }
+
+    int totalSuccessfulOrders = ViewBag.TotalSuccessfulOrders ?? 0;
+    int totalOrders = ViewBag.TotalOrders ?? 0;
+    int pendingOrders = ViewBag.PendingOrders ?? 0;
+    int waitingConfirmOrders = ViewBag.WaitingConfirmOrders ?? 0;
+    int cancelledOrders = ViewBag.CancelledOrders ?? 0;
+
+    var orders = Model ?? Enumerable.Empty<ShopDongHo_Project.Models.Order>();
+
+    string currentRevenueMode = ViewBag.CurrentRevenueMode ?? "week";
+    int currentOffset = ViewBag.CurrentOffset ?? 0;
+    int previousOffset = ViewBag.PreviousOffset ?? 1;
+    int nextOffset = ViewBag.NextOffset ?? 0;
+    bool canGoNext = ViewBag.CanGoNext ?? false;
+
+    string revenueChartTitle = ViewBag.RevenueChartTitle ?? "Biểu đồ doanh thu";
+    string revenuePeriodText = ViewBag.RevenuePeriodText ?? "";
+    decimal revenuePeriodTotal = ViewBag.RevenuePeriodTotal ?? 0;
+    string periodUnitLabel = currentRevenueMode == "month"
+        ? "tháng"
+        : currentRevenueMode == "year"
+            ? "năm"
+            : "tuần";
+
+    var revenueChartLabels = ViewBag.RevenueChartLabels ?? new List<string>();
+    var revenueChartData = ViewBag.RevenueChartData ?? new List<decimal>();
+}
+
+<div class="revenue-page">
+    <div class="revenue-hero mb-4">
+        <div>
+            <p class="revenue-subtitle mb-2">
+                <i class="bi bi-graph-up-arrow me-2"></i>
+                ROYAL REVENUE
+            </p>
+
+            <h2 class="revenue-title mb-2">
+                Thống kê doanh thu
+            </h2>
+
+            <p class="revenue-desc mb-0">
+                Theo dõi doanh thu, đơn hàng thành công và tình trạng thanh toán của cửa hàng.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button"
+                    id="btnAnalyzeRevenue"
+                    class="btn btn-warning rounded-pill px-4 fw-bold"
+                    onclick="analyzeRevenueByAI()">
+                <i class="bi bi-stars me-1"></i>
+                AI phân tích
+            </button>
+
+            <a asp-controller="Admin"
+               asp-action="Index"
+               class="btn btn-light rounded-pill px-4 fw-bold">
+                <i class="bi bi-speedometer2 me-1"></i>
+                Tổng quan
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4 revenue-stat-row">
+        <div class="col-md-6 col-xl d-flex">
+            <div class="revenue-stat stat-blue w-100">
+                <div class="revenue-stat-content">
+                    <p>Tổng doanh thu</p>
+                    <h3>@totalRevenue.ToString("#,##0")</h3>
+                    <span>VNĐ từ đơn thành công</span>
+                </div>
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl d-flex">
+            <div class="revenue-stat stat-green w-100">
+                <div class="revenue-stat-content">
+                    <p>Đơn thành công</p>
+                    <h3>@totalSuccessfulOrders</h3>
+                    <span>Đã hoàn tất thanh toán</span>
+                </div>
+                <i class="bi bi-cart-check"></i>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl d-flex">
+            <div class="revenue-stat stat-yellow w-100">
+                <div class="revenue-stat-content">
+                    <p>Đơn chờ xử lý</p>
+                    <h3>@pendingOrders</h3>
+                    <span>Đơn chưa thanh toán</span>
+                </div>
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl d-flex">
+            <div class="revenue-stat stat-cyan w-100">
+                <div class="revenue-stat-content">
+                    <p>Chờ xác nhận</p>
+                    <h3>@waitingConfirmOrders</h3>
+                    <span>Khách đã gửi thông tin</span>
+                </div>
+                <i class="bi bi-receipt"></i>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl d-flex">
+            <div class="revenue-stat stat-red w-100">
+                <div class="revenue-stat-content">
+                    <p>Đơn đã hủy</p>
+                    <h3>@cancelledOrders</h3>
+                    <span>Đơn đã bị hủy</span>
+                </div>
+                <i class="bi bi-x-octagon"></i>
+            </div>
+        </div>
+    </div>
+
+    <div id="aiRevenueBox" class="revenue-card ai-revenue-card mb-4" style="display:none;">
+        <div class="revenue-card-header">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-stars me-2 text-warning"></i>
+                    AI phân tích doanh thu
+                </h5>
+                <p class="text-muted mb-0 small">
+                    Nhận xét tự động dựa trên doanh thu và trạng thái đơn hàng hiện tại
+                </p>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div id="aiRevenueContent" class="ai-revenue-content">
+                Đang phân tích dữ liệu...
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-8">
+            <div class="revenue-card">
+                <div class="revenue-card-header revenue-chart-header">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bi bi-bar-chart-line me-2"></i>
+                            @revenueChartTitle
+                        </h5>
+
+                        <p class="text-muted mb-1 small">
+                            Chỉ tính đơn đã thanh toán hoặc đã giao thành công
+                        </p>
+
+                        <div class="period-text">
+                            <i class="bi bi-calendar-week me-1"></i>
+                            @revenuePeriodText
+                            <span class="mx-2">|</span>
+                            <strong>Tổng @periodUnitLabel này: @revenuePeriodTotal.ToString("#,##0") VNĐ</strong>
+                        </div>
+                    </div>
+
+                    <div class="revenue-tools">
+                        <div class="btn-group revenue-mode-group" role="group">
+                            <a asp-controller="Admin"
+                               asp-action="Revenue"
+                               asp-route-revenueMode="week"
+                               asp-route-offset="0"
+                               class="btn btn-sm @(currentRevenueMode == "week" ? "btn-dark" : "btn-outline-dark")">
+                                Tuần
+                            </a>
+
+                            <a asp-controller="Admin"
+                               asp-action="Revenue"
+                               asp-route-revenueMode="month"
+                               asp-route-offset="0"
+                               class="btn btn-sm @(currentRevenueMode == "month" ? "btn-dark" : "btn-outline-dark")">
+                                Tháng
+                            </a>
+
+                            <a asp-controller="Admin"
+                               asp-action="Revenue"
+                               asp-route-revenueMode="year"
+                               asp-route-offset="0"
+                               class="btn btn-sm @(currentRevenueMode == "year" ? "btn-dark" : "btn-outline-dark")">
+                                Năm
+                            </a>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Admin"
+                               asp-action="Revenue"
+                               asp-route-revenueMode="@currentRevenueMode"
+                               asp-route-offset="@previousOffset"
+                               class="btn btn-sm btn-outline-secondary rounded-pill">
+                                <i class="bi bi-chevron-left"></i>
+                                @(char.ToUpper(periodUnitLabel[0]) + periodUnitLabel.Substring(1)) trước
+                            </a>
+
+                            @if (canGoNext)
+                            {
+                                <a asp-controller="Admin"
+                                   asp-action="Revenue"
+                                   asp-route-revenueMode="@currentRevenueMode"
+                                   asp-route-offset="@nextOffset"
+                                   class="btn btn-sm btn-outline-secondary rounded-pill">
+                                    @(char.ToUpper(periodUnitLabel[0]) + periodUnitLabel.Substring(1)) sau
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary rounded-pill"
+                                        disabled>
+                                    @(char.ToUpper(periodUnitLabel[0]) + periodUnitLabel.Substring(1)) sau
+                                    <i class="bi bi-chevron-right"></i>
+                                </button>
+                            }
+                        </div>
+
+                        <span class="live-badge">
+                            <i class="bi bi-lightning-charge-fill me-1"></i>
+                            Dữ liệu thời gian thực
+                        </span>
+                    </div>
+                </div>
+
+                <div class="chart-box">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="revenue-card h-100">
+                <div class="revenue-card-header">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bi bi-pie-chart me-2"></i>
+                            Tình trạng đơn hàng
+                        </h5>
+                        <p class="text-muted mb-0 small">
+                            Tổng quan xử lý đơn
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chart-box small-chart">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="revenue-card">
+        <div class="revenue-card-header dark-header">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-list-check me-2"></i>
+                    Danh sách đơn hàng đã giao thành công
+                </h5>
+                <p class="mb-0 small text-white-50">
+                    Các đơn được tính vào doanh thu thực tế
+                </p>
+            </div>
+
+            <span class="order-count">
+                Tổng số: @orders.Count()
+            </span>
+        </div>
+
+        @if (!orders.Any())
+        {
+            <div class="empty-revenue">
+                <i class="bi bi-inbox"></i>
+                <p class="mb-0">Chưa có đơn hàng thành công nào.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table revenue-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Ngày đặt</th>
+                            <th>Thông tin thanh toán</th>
+                            <th class="text-end">Tổng tiền</th>
+                            <th class="text-center">Trạng thái</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var order in orders)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="order-id">#@order.Id</span>
+                                </td>
+
+                                <td>
+                                    <div class="customer-cell">
+                                        <div class="customer-avatar">
+                                            @(order.User?.FullName?.Substring(0, 1).ToUpper() ?? "K")
+                                        </div>
+
+                                        <div>
+                                            <div class="fw-bold">
+                                                @(order.User?.FullName ?? "Không rõ")
+                                            </div>
+                                            <small class="text-muted">
+                                                @(order.User?.Email ?? "Không có email")
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @order.OrderDate.ToString("dd/MM/yyyy")
+                                    </div>
+                                    <small class="text-muted">
+                                        @order.OrderDate.ToString("HH:mm")
+                                    </small>
+                                </td>
+
+                                <td>
+                                    <span class="payment-note">
+                                        Đã xác nhận thanh toán
+                                    </span>
+                                </td>
+
+                                <td class="text-end fw-bold text-danger">
+                                    @order.TotalPrice.ToString("#,##0") VNĐ
+                                </td>
+
+                                <td class="text-center">
+                                    <span class="status-success">
+                                        Đã thanh toán
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .revenue-page {
+        padding: 10px 6px 35px;
+    }
+
+    .revenue-hero {
+        background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+        color: #fff;
+        border-radius: 26px;
+        padding: 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 18px;
+        box-shadow: 0 18px 40px rgba(0,0,0,0.18);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .revenue-hero::after {
+            content: "";
+            position: absolute;
+            width: 230px;
+            height: 230px;
+            right: -80px;
+            top: -80px;
+            border-radius: 50%;
+            background: rgba(184, 134, 11, 0.25);
+        }
+
+    .revenue-subtitle {
+        color: #d6aa3b;
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-size: 0.8rem;
+    }
+
+    .revenue-title {
+        font-size: 2.1rem;
+        font-weight: 800;
+    }
+
+    .revenue-desc {
+        color: rgba(255,255,255,0.75);
+        max-width: 680px;
+    }
+
+    .revenue-stat-row {
+        align-items: stretch;
+    }
+
+    .revenue-stat {
+        border-radius: 24px;
+        padding: 20px 22px;
+        min-height: 165px;
+        height: 100%;
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        overflow: hidden;
+        position: relative;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.14);
+    }
+
+        .revenue-stat::after {
+            content: "";
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            right: -48px;
+            bottom: -48px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.18);
+        }
+
+    .revenue-stat-content {
+        position: relative;
+        z-index: 2;
+        max-width: 78%;
+        min-width: 0;
+    }
+
+    .revenue-stat p {
+        text-transform: uppercase;
+        font-size: 0.76rem;
+        font-weight: 800;
+        opacity: 0.9;
+        margin-bottom: 12px;
+        letter-spacing: 0.35px;
+        line-height: 1.3;
+    }
+
+    .revenue-stat h3 {
+        font-size: clamp(1.35rem, 1.65vw, 1.95rem);
+        font-weight: 900;
+        margin-bottom: 8px;
+        line-height: 1.05;
+        white-space: nowrap;
+        letter-spacing: 0.2px;
+    }
+
+    .revenue-stat span {
+        display: block;
+        font-size: 0.86rem;
+        opacity: 0.9;
+        line-height: 1.45;
+        max-width: 140px;
+    }
+
+    .revenue-stat i {
+        position: absolute;
+        right: 22px;
+        top: 42px;
+        font-size: 3.05rem;
+        opacity: 0.24;
+        z-index: 1;
+    }
+
+    .stat-blue {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    }
+
+    .stat-green {
+        background: linear-gradient(135deg, #15803d, #166534);
+    }
+
+    .stat-yellow {
+        background: linear-gradient(135deg, #f59e0b, #ca8a04);
+    }
+
+    .stat-cyan {
+        background: linear-gradient(135deg, #06b6d4, #0891b2);
+    }
+
+    .stat-red {
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+    }
+
+    .revenue-card {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 24px;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .revenue-card-header {
+        padding: 22px 26px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+        .revenue-card-header h5 {
+            font-weight: 800;
+        }
+
+    .dark-header {
+        background: #1a1f24;
+        color: #fff;
+        border-bottom: none;
+    }
+
+    .live-badge {
+        border: 1px solid #eee;
+        background: #f9fafb;
+        padding: 9px 14px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #374151;
+    }
+
+    .ai-revenue-card {
+        border-left: 5px solid #b8860b;
+    }
+
+    .ai-revenue-content {
+        background: #fffaf0;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        border-radius: 18px;
+        padding: 18px 20px;
+        color: #333;
+        line-height: 1.8;
+        font-size: 0.95rem;
+    }
+
+    .order-count {
+        background: rgba(255,255,255,0.12);
+        border: 1px solid rgba(255,255,255,0.18);
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .chart-box {
+        height: 350px;
+        padding: 20px 26px 26px;
+    }
+
+    .small-chart {
+        height: 350px;
+    }
+
+    .revenue-table th {
+        color: #6b7280;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 15px 18px;
+        white-space: nowrap;
+    }
+
+    .revenue-table td {
+        padding: 17px 18px;
+        vertical-align: middle;
+    }
+
+    .revenue-table tbody tr:hover {
+        background: rgba(184, 134, 11, 0.06);
+    }
+
+    .order-id {
+        font-weight: 800;
+        color: #b8860b;
+    }
+
+    .customer-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .customer-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #1a1a1a;
+        color: #d6aa3b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        flex-shrink: 0;
+    }
+
+    .payment-note {
+        display: inline-flex;
+        padding: 7px 12px;
+        background: #f3f4f6;
+        color: #374151;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .status-success {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 130px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #166534;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .empty-revenue {
+        padding: 60px 20px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+        .empty-revenue i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+    @@media (max-width: 1500px) {
+        .revenue-stat {
+            padding: 18px 20px;
+        }
+
+            .revenue-stat h3 {
+                font-size: 1.35rem;
+            }
+
+            .revenue-stat span {
+                font-size: 0.82rem;
+                max-width: 125px;
+            }
+
+            .revenue-stat i {
+                font-size: 2.65rem;
+                right: 18px;
+            }
+    }
+
+    @@media (max-width: 1200px) {
+        .revenue-stat h3 {
+            font-size: 1.8rem;
+        }
+
+        .revenue-stat span {
+            max-width: 180px;
+        }
+
+        .revenue-stat i {
+            font-size: 3rem;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .revenue-hero {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .revenue-title {
+            font-size: 1.7rem;
+        }
+
+        .chart-box {
+            height: 300px;
+        }
+
+        .revenue-stat h3 {
+            font-size: 1.8rem;
+        }
+    }
+
+    .revenue-chart-header {
+        align-items: flex-start;
+    }
+
+    .revenue-tools {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .revenue-mode-group .btn {
+        min-width: 68px;
+        font-weight: 700;
+    }
+
+    .period-text {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        color: #6b7280;
+        background: #f9fafb;
+        border: 1px solid #eee;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    @@media (max-width: 992px) {
+        .revenue-tools {
+            justify-content: flex-start;
+            width: 100%;
+        }
+
+        .period-text {
+            border-radius: 14px;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+        const revenueLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(revenueChartLabels));
+        const revenueData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(revenueChartData));
+
+        const statusLabels = ["Chờ xử lý", "Chờ xác nhận", "Thành công", "Đã hủy"];
+        const statusData = [
+        @pendingOrders,
+        @waitingConfirmOrders,
+        @totalSuccessfulOrders,
+        @cancelledOrders
+        ];
+
+        const revenueCanvas = document.getElementById("revenueChart");
+
+        if (revenueCanvas) {
+        new Chart(revenueCanvas, {
+        type: "bar",
+        data: {
+        labels: revenueLabels,
+        datasets: [{
+        label: "Doanh thu (VNĐ)",
+        data: revenueData,
+        backgroundColor: "rgba(184, 134, 11, 0.75)",
+        borderColor: "#b8860b",
+        borderWidth: 1,
+        borderRadius: 14,
+        maxBarThickness: 80
+        }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+        legend: {
+        display: false
+        },
+        tooltip: {
+        callbacks: {
+        label: function (context) {
+        return "Doanh thu: " + Number(context.raw).toLocaleString("vi-VN") + " VNĐ";
+        }
+        }
+        }
+        },
+        scales: {
+        x: {
+        grid: {
+        display: false
+        }
+        },
+        y: {
+        beginAtZero: true,
+        ticks: {
+        callback: function (value) {
+        return Number(value).toLocaleString("vi-VN") + " đ";
+        }
+        }
+        }
+        }
+        }
+        });
+        }
+
+        const statusCanvas = document.getElementById("statusChart");
+
+        if (statusCanvas) {
+        new Chart(statusCanvas, {
+        type: "doughnut",
+        data: {
+        labels: statusLabels,
+        datasets: [{
+        data: statusData,
+        backgroundColor: [
+        "#f59e0b",
+        "#06b6d4",
+        "#16a34a",
+        "#dc2626"
+        ],
+        borderWidth: 0,
+        hoverOffset: 8
+        }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "68%",
+        plugins: {
+        legend: {
+        position: "bottom",
+        labels: {
+        usePointStyle: true,
+        padding: 18
+        }
+        }
+        }
+        }
+        });
+        }
+        });
+
+        async function analyzeRevenueByAI() {
+        const box = document.getElementById("aiRevenueBox");
+        const content = document.getElementById("aiRevenueContent");
+        const button = document.getElementById("btnAnalyzeRevenue");
+
+        box.style.display = "block";
+        content.innerHTML = "<span class='text-warning fw-bold'>AI đang phân tích doanh thu...</span>";
+
+        button.disabled = true;
+        button.innerHTML = "<i class='bi bi-hourglass-split me-1'></i> Đang phân tích...";
+
+        try {
+        const response = await fetch("/Admin/AnalyzeRevenue", {
+        method: "POST",
+        headers: {
+        "Content-Type": "application/json"
+        }
+        });
+
+        const text = await response.text();
+
+        let data;
+        try {
+        data = JSON.parse(text);
+        } catch {
+        content.innerHTML =
+        "<span class='text-danger fw-bold'>Server không trả về JSON.</span><br/>" +
+        "<span class='text-muted'>Bạn kiểm tra lại action AnalyzeRevenue trong AdminController.cs.</span>";
+
+        console.log(text);
+        return;
+        }
+
+        if (data.success) {
+        let analysis = data.analysis || "Chưa có nội dung phân tích.";
+        analysis = analysis.replace(/\n/g, "<br/>");
+
+        content.innerHTML = analysis;
+
+        if (data.note) {
+        content.innerHTML += "<br/><br/><small class='text-muted'>" + data.note + "</small>";
+        }
+        } else {
+        content.innerHTML = "<span class='text-danger'>" + (data.message || "Không thể phân tích doanh thu.") + "</span>";
+        }
+        } catch (error) {
+        content.innerHTML =
+        "<span class='text-danger fw-bold'>Lỗi kết nối khi gọi AI phân tích.</span><br/>" +
+        "<span class='text-muted'>Bạn kiểm tra lại đường dẫn /Admin/AnalyzeRevenue.</span>";
+
+        console.log(error);
+        } finally {
+        button.disabled = false;
+        button.innerHTML = "<i class='bi bi-stars me-1'></i> AI phân tích";
+        }
+        }
+    </script>
+}

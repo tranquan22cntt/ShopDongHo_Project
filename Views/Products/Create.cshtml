@@ -1,0 +1,216 @@
+﻿@model ShopDongHo_Project.Models.Product
+
+@{
+    ViewData["Title"] = "Thêm sản phẩm";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow rounded-4 overflow-hidden">
+                <div class="card-header bg-dark text-white p-4">
+                    <h4 class="mb-0 fw-bold">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        Thêm sản phẩm mới
+                    </h4>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label fw-bold">Tên sản phẩm</label>
+                            <input asp-for="Name"
+                                   id="productName"
+                                   class="form-control rounded-pill px-4"
+                                   placeholder="Ví dụ: Casio Edifice" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Price" class="form-label fw-bold">Giá sản phẩm</label>
+                            <input asp-for="Price"
+                                   id="productPrice"
+                                   type="number"
+                                   min="0"
+                                   class="form-control rounded-pill px-4"
+                                   placeholder="Ví dụ: 3500000" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Stock" class="form-label fw-bold">Số lượng tồn kho</label>
+                            <input asp-for="Stock"
+                                   type="number"
+                                   min="0"
+                                   class="form-control rounded-pill px-4"
+                                   placeholder="Ví dụ: 20" />
+                            <span asp-validation-for="Stock" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label asp-for="Description" class="form-label fw-bold mb-0">
+                                    Mô tả sản phẩm
+                                </label>
+
+                                <button type="button"
+                                        id="btnGenerateDescription"
+                                        class="btn btn-outline-warning btn-sm rounded-pill fw-bold"
+                                        onclick="generateProductDescription()">
+                                    <i class="bi bi-stars me-1"></i>
+                                    Tạo mô tả bằng AI
+                                </button>
+                            </div>
+
+                            <textarea asp-for="Description"
+                                      id="productDescription"
+                                      class="form-control rounded-4 px-4"
+                                      rows="5"
+                                      placeholder="Nhập mô tả sản phẩm hoặc bấm Tạo mô tả bằng AI"></textarea>
+
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+
+                            <small id="aiDescriptionNote" class="text-muted d-block mt-2"></small>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label asp-for="Style" class="form-label fw-bold">Phong cách</label>
+                                <input asp-for="Style"
+                                       id="productStyle"
+                                       class="form-control rounded-pill px-4"
+                                       placeholder="Công sở, trẻ trung..." />
+                                <span asp-validation-for="Style" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="Material" class="form-label fw-bold">Chất liệu</label>
+                                <input asp-for="Material"
+                                       id="productMaterial"
+                                       class="form-control rounded-pill px-4"
+                                       placeholder="Thép, dây da..." />
+                                <span asp-validation-for="Material" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="MachineType" class="form-label fw-bold">Loại máy</label>
+                                <input asp-for="MachineType"
+                                       id="productMachineType"
+                                       class="form-control rounded-pill px-4"
+                                       placeholder="Quartz, Automatic..." />
+                                <span asp-validation-for="MachineType" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 mt-3">
+                            <label asp-for="ImageUrl" class="form-label fw-bold">Đường dẫn ảnh</label>
+                            <input asp-for="ImageUrl"
+                                   class="form-control rounded-pill px-4"
+                                   placeholder="/images/tensanpham.png" />
+                            <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold">
+                                <i class="bi bi-save me-1"></i>
+                                Lưu sản phẩm
+                            </button>
+
+                            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 fw-bold">
+                                Quay lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        async function generateProductDescription() {
+            const nameInput = document.getElementById("productName");
+            const priceInput = document.getElementById("productPrice");
+            const descriptionInput = document.getElementById("productDescription");
+            const styleInput = document.getElementById("productStyle");
+            const materialInput = document.getElementById("productMaterial");
+            const machineTypeInput = document.getElementById("productMachineType");
+            const note = document.getElementById("aiDescriptionNote");
+            const button = document.getElementById("btnGenerateDescription");
+
+            const name = nameInput.value.trim();
+            const price = Number(priceInput.value || 0);
+            const description = descriptionInput.value.trim();
+
+            if (!name) {
+                alert("Bạn cần nhập tên sản phẩm trước.");
+                nameInput.focus();
+                return;
+            }
+
+            button.disabled = true;
+            button.innerHTML = "<i class='bi bi-hourglass-split me-1'></i> Đang tạo...";
+            note.innerHTML = "<span class='text-warning fw-bold'>AI đang tạo mô tả sản phẩm...</span>";
+
+            try {
+                const response = await fetch("/Products/GenerateDescription", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        price: price,
+                        description: description,
+                        style: styleInput.value.trim(),
+                        material: materialInput.value.trim(),
+                        machineType: machineTypeInput.value.trim()
+                    })
+                });
+
+                const text = await response.text();
+
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    note.innerHTML =
+                        "<span class='text-danger fw-bold'>Server không trả về JSON.</span>" +
+                        "<br/><span class='text-muted'>Bạn kiểm tra lại ProductsController.cs, action GenerateDescription và route /Products/GenerateDescription.</span>";
+
+                    console.log("Server response:", text);
+                    return;
+                }
+
+                if (data.success) {
+                    descriptionInput.value = data.description;
+                    note.innerHTML = "<span class='text-success fw-bold'>Đã tạo mô tả bằng AI.</span>";
+
+                    if (data.note) {
+                        note.innerHTML += "<br/><span class='text-muted'>" + data.note + "</span>";
+                    }
+                } else {
+                    note.innerHTML = "<span class='text-danger'>" + (data.message || "Không thể tạo mô tả.") + "</span>";
+                }
+            } catch (error) {
+                note.innerHTML =
+                    "<span class='text-danger fw-bold'>Lỗi kết nối khi gọi AI.</span>" +
+                    "<br/><span class='text-muted'>Hãy kiểm tra lại ProductsController.cs và đường dẫn /Products/GenerateDescription.</span>";
+
+                console.log(error);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = "<i class='bi bi-stars me-1'></i> Tạo mô tả bằng AI";
+            }
+        }
+    </script>
+}

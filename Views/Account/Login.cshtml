@@ -1,0 +1,142 @@
+﻿@{
+    ViewData["Title"] = "Đăng nhập - Royal Timepieces";
+}
+
+<div class="container mt-5 mb-5" style="min-height: 70vh;">
+    <div class="row justify-content-center align-items-center">
+        <div class="col-md-5">
+
+            @* 1. THÔNG BÁO ĐĂNG KÝ THÀNH CÔNG *@
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-4 px-4 shadow-sm mb-4 border-0"
+                     role="alert"
+                     style="background-color: #d4edda; color: #155724;">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <strong>Thành công!</strong> @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @* 2. THÔNG BÁO LỖI ĐĂNG NHẬP *@
+            @if (ViewBag.error != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 px-4 shadow-sm mb-4 border-0"
+                     role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    @ViewBag.error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-uppercase"
+                            style="color: #b8860b; letter-spacing: 2px;">
+                            Đăng Nhập
+                        </h2>
+
+                        <p class="text-muted small">
+                            Chào mừng bạn trở lại với Royal Timepieces
+                        </p>
+
+                        <div style="height: 3px; width: 60px; background-color: #b8860b; margin: 10px auto;"></div>
+                    </div>
+
+                    <form asp-action="Login" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-uppercase">
+                                Email đăng nhập
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 rounded-start-pill px-3">
+                                    <i class="bi bi-envelope text-muted"></i>
+                                </span>
+
+                                <input type="email"
+                                       name="email"
+                                       class="form-control border-start-0 rounded-end-pill py-2 shadow-none"
+                                       placeholder="Nhập email đăng nhập"
+                                       autocomplete="email"
+                                       required />
+                            </div>
+
+                            <small class="text-muted ms-3">
+                                Vui lòng nhập email đã dùng khi đăng ký tài khoản.
+                            </small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-uppercase">
+                                Mật khẩu
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 rounded-start-pill px-3">
+                                    <i class="bi bi-lock text-muted"></i>
+                                </span>
+
+                                <input type="password"
+                                       name="password"
+                                       class="form-control border-start-0 rounded-end-pill py-2 shadow-none"
+                                       placeholder="Nhập mật khẩu"
+                                       autocomplete="current-password"
+                                       required />
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-dark w-100 rounded-pill py-3 fw-bold text-uppercase shadow-sm transition-hover">
+                            Vào cửa hàng
+                            <i class="bi bi-arrow-right ms-2"></i>
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4 pt-2">
+                        <p class="small text-muted">
+                            Chưa có tài khoản?
+                            <a asp-action="Register"
+                               class="text-decoration-none fw-bold"
+                               style="color: #b8860b;">
+                                Đăng ký ngay
+                            </a>
+                        </p>
+
+                        <a href="/" class="small text-muted text-decoration-none">
+                            <i class="bi bi-house-door me-1"></i>
+                            Quay về trang chủ
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .transition-hover {
+        transition: all 0.3s ease;
+    }
+
+        .transition-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+            background-color: #333;
+        }
+
+    .form-control:focus {
+        border-color: #b8860b;
+    }
+
+    .input-group-text {
+        border-color: #dee2e6;
+    }
+
+    .form-control {
+        border-color: #dee2e6;
+    }
+</style>

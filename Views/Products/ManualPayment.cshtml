@@ -1,0 +1,84 @@
+﻿@model ShopDongHo_Project.Models.Order
+@using System.Net
+
+@{
+    ViewData["Title"] = "Thanh toán đơn hàng";
+
+    var bankCode = "ICB"; // VietinBank
+    var accountNo = "100876366783";
+    var accountName = WebUtility.UrlEncode("TRAN NGOC MINH QUAN");
+
+    var orderCode = $"DH{Model.Id:000000}";
+    var transferContent = orderCode;
+    var amount = Convert.ToInt64(Model.TotalPrice);
+
+    var qrUrl = $"https://img.vietqr.io/image/{bankCode}-{accountNo}-compact2.png?amount={amount}&addInfo={transferContent}&accountName={accountName}";
+}
+
+<div class="container mt-5 mb-5">
+    <div class="card shadow p-4 mx-auto" style="max-width: 700px; border-radius: 20px;">
+        <h2 class="text-center mb-4" style="color:#b8860b; font-weight:700;">
+            THANH TOÁN CHUYỂN KHOẢN
+        </h2>
+
+        <div class="alert alert-info" style="font-size: 17px; line-height: 1.6;">
+            Vui lòng chuyển khoản đúng số tiền và đúng nội dung bên dưới.
+            Sau khi thanh toán xong thì đơn hàng sẽ được admin xác nhận và hóa đơn sẽ gửi qua email của bạn.
+        </div>
+
+        <div class="text-center mb-4">
+            <img src="@qrUrl"
+                 alt="QR chuyển khoản"
+                 class="img-fluid rounded shadow-sm"
+                 style="max-width: 330px;" />
+        </div>
+
+        <div class="border rounded p-4 mb-4" style="background: #f8f9fa;">
+            <p class="mb-3 fs-5">
+                <strong>Ngân hàng:</strong> VietinBank
+            </p>
+
+            <p class="mb-3 fs-5">
+                <strong>Chủ tài khoản:</strong> TRAN NGOC MINH QUAN
+            </p>
+
+            <p class="mb-3 fs-5">
+                <strong>Số tài khoản:</strong> 100876366783
+            </p>
+
+            <p class="mb-3 fs-5">
+                <strong>Mã đơn hàng:</strong> #@orderCode
+            </p>
+
+            <p class="mb-3 fs-5">
+                <strong>Số tiền:</strong>
+                <span class="text-danger fw-bold">
+                    @Model.TotalPrice.ToString("#,##0") VNĐ
+                </span>
+            </p>
+
+            <p class="mb-0 fs-5">
+                <strong>Nội dung chuyển khoản:</strong>
+                <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+                    @transferContent
+                </span>
+            </p>
+        </div>
+
+        <form asp-controller="Products" asp-action="SubmitManualPayment" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="orderId" value="@Model.Id" />
+
+            <button type="submit" class="btn btn-success w-100 rounded-pill py-3 fw-bold" style="font-size:18px;">
+                Tôi đã chuyển khoản
+            </button>
+        </form>
+
+        <a asp-controller="Home"
+           asp-action="MyOrders"
+           class="btn btn-secondary w-100 rounded-pill mt-3 py-3 fw-bold"
+           style="font-size:18px;">
+            Quay lại đơn hàng
+        </a>
+    </div>
+</div>

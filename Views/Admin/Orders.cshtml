@@ -1,0 +1,340 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.Order>
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Quản lý đơn hàng";
+}
+
+<div class="card shadow-sm border-0 rounded-4 order-card">
+    <div class="card-header bg-dark text-white p-3 rounded-top-4 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-cart-check me-2"></i> DANH SÁCH ĐƠN HÀNG
+        </h5>
+
+        <span class="badge bg-secondary">
+            Tổng số: @(Model?.Count() ?? 0)
+        </span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0 orders-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 120px;">Mã đơn</th>
+                        <th style="min-width: 230px;">Khách hàng</th>
+                        <th style="min-width: 150px;">Ngày đặt</th>
+                        <th style="min-width: 150px;">Tổng tiền</th>
+                        <th style="min-width: 290px;">Thông tin thanh toán</th>
+                        <th style="min-width: 170px;">Trạng thái</th>
+                        <th style="min-width: 210px;">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var item in Model)
+                        {
+                            var displayStatus = item.Status == "Đã giao thành công" ? "Đã thanh toán" : item.Status;
+
+                            string paymentMethod = item.PaymentMethod ?? "";
+                            string orderCode = $"DH{item.Id:000000}";
+
+                            <tr>
+                                <td class="fw-bold" style="color: #b8860b;">
+                                    #@orderCode
+                                </td>
+
+                                <td class="text-start ps-4">
+                                    <div class="fw-bold text-dark">
+                                        @(item.User?.FullName ?? "Khách vãng lai")
+                                    </div>
+
+                                    <small class="text-muted">
+                                        @(item.User?.Email ?? "No Email")
+                                    </small>
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @item.OrderDate.ToString("dd/MM/yyyy")
+                                    </div>
+
+                                    <small class="text-muted">
+                                        @item.OrderDate.ToString("HH:mm")
+                                    </small>
+                                </td>
+
+                                <td class="text-danger fw-bold">
+                                    @item.TotalPrice.ToString("#,##0") VNĐ
+                                </td>
+
+                                <td class="text-start">
+                                    <div class="payment-box">
+                                        @if (paymentMethod == "BANK_TRANSFER")
+                                        {
+                                            <div class="payment-method text-primary">
+                                                <i class="bi bi-qr-code me-1"></i>
+                                                <strong>Chuyển khoản ngân hàng</strong>
+                                            </div>
+
+                                            <div>
+                                                <strong>Nội dung CK:</strong>
+                                                <span class="badge bg-warning text-dark">@orderCode</span>
+                                            </div>
+
+                                            <div>
+                                                <strong>Số tiền:</strong>
+                                                <span class="text-danger fw-bold">@item.TotalPrice.ToString("#,##0") VNĐ</span>
+                                            </div>
+
+                                            @if (item.Status == "Chờ xác nhận thanh toán")
+                                            {
+                                                <div class="small text-primary mt-1">
+                                                    <i class="bi bi-clock-history me-1"></i>
+                                                    Đang chờ Admin xác nhận thanh toán
+                                                </div>
+                                            }
+                                            else if (item.Status == "Đã giao thành công" || item.Status == "Đã thanh toán" || item.Status == "Đã giao")
+                                            {
+                                                <div class="small text-success mt-1">
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    Đã xác nhận thanh toán
+                                                </div>
+                                            }
+                                            else if (item.Status == "Đã hủy")
+                                            {
+                                                <div class="small text-danger mt-1">
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Đơn hàng đã hủy
+                                                </div>
+                                            }
+                                        }
+                                        else if (paymentMethod == "COD")
+                                        {
+                                            <div class="payment-method text-success">
+                                                <i class="bi bi-cash-coin me-1"></i>
+                                                <strong>Thanh toán bằng tiền mặt</strong>
+                                            </div>
+
+                                            <div>
+                                                <strong>Hình thức:</strong>
+                                                Tiền mặt
+                                            </div>
+
+                                            <div>
+                                                <strong>Số tiền thu:</strong>
+                                                <span class="text-danger fw-bold">@item.TotalPrice.ToString("#,##0") VNĐ</span>
+                                            </div>
+
+                                            @if (item.Status == "Đã hủy")
+                                            {
+                                                <div class="small text-danger mt-1">
+                                                    <i class="bi bi-x-circle me-1"></i>
+                                                    Đơn hàng đã hủy
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="small text-success mt-1">
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    Đơn đã xác nhận thành công
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            @if (!string.IsNullOrEmpty(item.PaymentName) ||
+                                                 !string.IsNullOrEmpty(item.PaymentPhone) ||
+                                                 !string.IsNullOrEmpty(item.PaymentNote))
+                                            {
+                                                <div class="payment-method text-primary">
+                                                    <i class="bi bi-info-circle me-1"></i>
+                                                    <strong>Thông tin thanh toán</strong>
+                                                </div>
+
+                                                <div>
+                                                    <strong>Nội dung CK:</strong>
+                                                    <span class="badge bg-warning text-dark">@orderCode</span>
+                                                </div>
+
+                                                <div>
+                                                    <strong>Họ tên:</strong>
+                                                    @(item.PaymentName ?? item.User?.FullName ?? "Chưa có")
+                                                </div>
+
+                                                <div>
+                                                    <strong>SĐT:</strong>
+                                                    @(item.PaymentPhone ?? item.User?.Phone ?? "Chưa có")
+                                                </div>
+
+                                                <div>
+                                                    <strong>Ghi chú:</strong>
+                                                    <span class="text-muted">
+                                                        @(item.PaymentNote ?? "Không có")
+                                                    </span>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <div class="text-muted small">
+                                                    <i class="bi bi-info-circle me-1"></i>
+                                                    Chưa có thông tin thanh toán
+                                                </div>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @{
+                                        var badgeClass = displayStatus switch
+                                        {
+                                            "Chờ xử lý" => "bg-warning text-dark",
+                                            "Chờ xác nhận thanh toán" => "bg-primary text-white",
+                                            "Đã thanh toán" => "bg-success text-white",
+                                            "Đã hủy" => "bg-danger text-white",
+                                            _ => "bg-secondary text-white"
+                                        };
+                                    }
+
+                                    <span class="badge @badgeClass status-badge">
+                                        @displayStatus
+                                    </span>
+                                </td>
+
+                                <td class="action-cell">
+                                    <div class="action-wrapper">
+                                        <a asp-action="OrderDetails"
+                                           asp-controller="Admin"
+                                           asp-route-id="@item.Id"
+                                           class="btn btn-sm btn-outline-dark rounded-pill fw-bold btn-action">
+                                            <i class="bi bi-eye"></i>
+                                            <span>Chi tiết</span>
+                                        </a>
+
+                                        @if (item.Status == "Chờ xác nhận thanh toán")
+                                        {
+                                            <form asp-controller="Admin"
+                                                  asp-action="ConfirmPayment"
+                                                  method="post"
+                                                  class="m-0">
+                                                <input type="hidden" name="orderId" value="@item.Id" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success rounded-pill fw-bold btn-action"
+                                                        onclick="return confirm('Xác nhận thanh toán cho đơn hàng #@item.Id?');">
+                                                    <i class="bi bi-check-circle"></i>
+                                                    <span>Xác nhận</span>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                Chưa có đơn hàng nào để hiển thị.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .order-card {
+        overflow: hidden;
+    }
+
+    .orders-table {
+        min-width: 1280px;
+    }
+
+        .orders-table th,
+        .orders-table td {
+            vertical-align: middle;
+            padding: 14px 12px;
+        }
+
+        .orders-table th {
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(184, 134, 11, 0.05) !important;
+        transition: 0.2s;
+    }
+
+    .badge {
+        font-weight: 600;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 145px;
+        min-height: 34px;
+        white-space: nowrap;
+    }
+
+    .payment-box {
+        font-size: 0.9rem;
+        line-height: 1.7;
+        background: #f8f9fa;
+        border: 1px solid #eeeeee;
+        border-radius: 14px;
+        padding: 10px 12px;
+    }
+
+    .payment-method {
+        font-size: 0.95rem;
+        margin-bottom: 4px;
+    }
+
+    .payment-box .badge {
+        text-transform: none;
+        font-size: 0.8rem;
+        padding: 5px 9px;
+    }
+
+    .action-cell {
+        min-width: 210px;
+    }
+
+    .action-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+
+    .btn-action {
+        min-width: 105px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+</style>
+```

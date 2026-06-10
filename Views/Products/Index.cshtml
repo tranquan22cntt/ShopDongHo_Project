@@ -1,0 +1,123 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.Product>
+
+@{
+    ViewData["Title"] = "Quản lý kho - Royal Timepieces";
+}
+
+@* Thêm container-fluid để tận dụng chiều ngang, hoặc giữ container nếu muốn gọn *@
+<div id="admin-product-page" class="container mt-5 mb-5 pb-5">
+    <div class="card shadow-lg border-0 rounded-3 overflow-hidden">
+        <div class="card-header bg-dark d-flex justify-content-between align-items-center py-3">
+            <h5 class="text-white mb-0 fw-bold">
+                <i class="bi bi-box-seam me-2 text-warning"></i> QUẢN LÝ KHO SẢN PHẨM
+            </h5>
+            <a asp-action="Create" class="btn btn-warning btn-sm fw-bold px-4 rounded-pill shadow-sm">
+                <i class="bi bi-plus-circle-fill me-1"></i> THÊM MỚI
+            </a>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr class="text-secondary">
+                            <th class="ps-4">HÌNH ẢNH</th>
+                            <th>TÊN SẢN PHẨM</th>
+                            <th>GIÁ BÁN</th>
+                            <th>MÔ TẢ NGẮN</th>
+                            <th class="text-center">THAO TÁC</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="product-img-wrapper shadow-sm border rounded bg-white">
+                                        <img src="@item.ImageUrl"
+                                             alt="@item.Name"
+                                             onerror="this.src='https://via.placeholder.com/60?text=No+Img'">
+                                    </div>
+                                </td>
+                                <td class="fw-bold text-dark">@item.Name</td>
+                                <td>
+                                    <span class="text-danger fw-bold">@item.Price.ToString("#,##0") VNĐ</span>
+                                </td>
+                                <td>
+                                    <div class="text-muted small text-truncate" style="max-width: 250px;" title="@item.Description">
+                                        @item.Description
+                                    </div>
+                                </td>
+                                <td class="text-center pe-3">
+                                    <div class="btn-group shadow-sm">
+                                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="Chỉnh sửa">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="Xem chi tiết">
+                                            <i class="bi bi-eye-fill"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card-footer bg-light py-3 text-muted small text-center border-top">
+            <i class="bi bi-info-circle me-1"></i> Hiện có <b class="text-dark">@Model.Count()</b> mẫu đồng hồ trong hệ thống kho.
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Khoảng cách tối thiểu để không bị Footer đen đè lên khi nội dung ngắn */
+    #admin-product-page {
+        min-height: 80vh;
+    }
+
+    /* Bo khung ảnh sản phẩm */
+    .product-img-wrapper {
+        width: 60px;
+        height: 60px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .product-img-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+
+    /* Hiệu ứng di chuột */
+    .table-hover tbody tr:hover {
+        background-color: #fcfaf5 !important;
+    }
+
+        .table-hover tbody tr:hover img {
+            transform: scale(1.2);
+        }
+
+    /* Định dạng tiêu đề */
+    .table thead th {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-weight: 800;
+        padding: 18px 10px;
+        border: none;
+    }
+
+    /* Nút thao tác */
+    .btn-group .btn {
+        padding: 0.4rem 0.75rem;
+    }
+</style>

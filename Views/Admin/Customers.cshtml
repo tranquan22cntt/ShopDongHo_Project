@@ -1,0 +1,185 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.User>
+
+@{
+    ViewData["Title"] = "Quản lý khách hàng - Royal Admin";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm border-0 mb-4" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm border-0 mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+    <div class="card-header bg-dark text-white p-3 border-0">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="bi bi-people-fill me-2 text-warning"></i>
+                DANH SÁCH KHÁCH HÀNG
+            </h5>
+
+            <span class="badge bg-secondary">
+                Tổng cộng: @Model.Count()
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Họ tên</th>
+                        <th>Email</th>
+                        <th>Số điện thoại</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Vai trò</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-5">
+                                <i class="bi bi-person-x fs-1 d-block mb-2"></i>
+                                Chưa có khách hàng nào trong hệ thống.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3"
+                                             style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person text-secondary"></i>
+                                        </div>
+
+                                        <div>
+                                            <b>@item.FullName</b>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.ReasonLocked))
+                                            {
+                                                <div class="small text-danger mt-1">
+                                                    <i class="bi bi-info-circle me-1"></i>
+                                                    @item.ReasonLocked
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="text-muted">@item.Email</span>
+                                </td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.Phone))
+                                    {
+                                        <span>@item.Phone</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Chưa cập nhật</span>
+                                    }
+                                </td>
+
+                                <td class="text-center">
+                                    @if (item.IsLocked)
+                                    {
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2">
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            Bị khóa
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Hoạt động
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-center">
+                                    @if (item.Role == "Admin")
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning px-3 py-2">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>
+                                            Admin
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info-subtle text-info px-3 py-2">
+                                            <i class="bi bi-person-fill me-1"></i>
+                                            @item.Role
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-end pe-4">
+                                    @if (item.Role == "Admin")
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-secondary rounded-pill px-3 shadow-sm"
+                                                disabled>
+                                            <i class="bi bi-shield-lock-fill me-1"></i>
+                                            Không thể khóa
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Admin"
+                                              asp-action="ToggleLock"
+                                              asp-route-id="@item.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Bạn có chắc muốn thay đổi trạng thái tài khoản này không?')">
+
+                                            @Html.AntiForgeryToken()
+
+                                            @if (item.IsLocked)
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success rounded-pill px-3 shadow-sm">
+                                                    <i class="bi bi-unlock-fill me-1"></i>
+                                                    Mở khóa
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm">
+                                                    <i class="bi bi-lock-fill me-1"></i>
+                                                    Khóa tài khoản
+                                                </button>
+                                            }
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,1210 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.Product>
+@using Microsoft.AspNetCore.Http
+
+@{
+    ViewData["Title"] = "Trang chủ - Royal Timepieces";
+
+    var userEmail = Context.Session.GetString("UserEmail") ?? "";
+
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+
+    string currentSearch = ViewData["CurrentSearch"]?.ToString() ?? "";
+    string currentBrand = ViewData["CurrentBrand"]?.ToString() ?? "";
+
+    var aiSuggestedProducts = ViewBag.AiSuggestedProducts as List<ShopDongHo_Project.Models.Product>;
+    var personalizedProducts = ViewBag.PersonalizedProducts as List<ShopDongHo_Project.Controllers.PersonalizedProductSuggestion>;
+}
+
+<div class="container-fluid p-0 mb-4">
+    <div id="maleWatchCarousel" class="carousel slide carousel-fade shadow" data-bs-ride="carousel">
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#maleWatchCarousel" data-bs-slide-to="0" class="active"></button>
+            <button type="button" data-bs-target="#maleWatchCarousel" data-bs-slide-to="1"></button>
+            <button type="button" data-bs-target="#maleWatchCarousel" data-bs-slide-to="2"></button>
+        </div>
+
+        <div class="carousel-inner">
+            <div class="carousel-item active" data-bs-interval="4000">
+                <div class="overlay-dark"></div>
+                <img src="/images/banner1.png" class="d-block w-100" alt="Banner 1" style="height: 550px; object-fit: cover;">
+                <div class="carousel-caption d-md-block custom-caption">
+                    <h1 class="display-3 fw-bold text-uppercase reveal-text">Khám Phá Tuyệt Tác</h1>
+                    <p class="fs-4 italic-gold">Phiên bản giới hạn dành riêng cho quý ông thượng lưu</p>
+                </div>
+            </div>
+
+            <div class="carousel-item" data-bs-interval="4000">
+                <div class="overlay-dark"></div>
+                <img src="/images/banner2.png" class="d-block w-100" alt="Banner 2" style="height: 550px; object-fit: cover;">
+                <div class="carousel-caption d-md-block custom-caption">
+                    <h1 class="display-3 fw-bold text-uppercase reveal-text">Đẳng Cấp Phái Mạnh</h1>
+                    <p class="fs-4 italic-gold">Khẳng định vị thế qua từng nhịp đập thời gian</p>
+                </div>
+            </div>
+
+            <div class="carousel-item" data-bs-interval="4000">
+                <div class="overlay-dark"></div>
+                <img src="/images/banner3.png" class="d-block w-100" alt="Banner 3" style="height: 550px; object-fit: cover;">
+                <div class="carousel-caption d-md-block custom-caption">
+                    <h1 class="display-3 fw-bold text-uppercase reveal-text">Tinh Hoa Chế Tác</h1>
+                    <p class="fs-4 italic-gold">Sự kết hợp hoàn hảo giữa cổ điển và hiện đại</p>
+                </div>
+            </div>
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#maleWatchCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        </button>
+
+        <button class="carousel-control-next" type="button" data-bs-target="#maleWatchCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        </button>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <div class="row align-items-center g-3">
+        <div class="col-md-4">
+            <form asp-action="Index" method="get" class="d-flex">
+                <div class="input-group border border-dark rounded overflow-hidden">
+                    <input type="text"
+                           name="searchTerm"
+                           class="form-control border-0 shadow-none"
+                           placeholder="Tìm tên đồng hồ..."
+                           value="@currentSearch" />
+
+                    @if (!string.IsNullOrEmpty(currentBrand))
+                    {
+                        <input type="hidden" name="brand" value="@currentBrand" />
+                    }
+
+                    <button class="btn btn-dark" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-md-8">
+            <div class="d-flex justify-content-md-end flex-wrap gap-2">
+                <span class="align-self-center me-2 fw-bold text-muted small">LỌC THEO HÃNG:</span>
+
+                <a asp-action="Index"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-page="1"
+                   class="btn btn-sm btn-outline-dark rounded-pill px-3 @(string.IsNullOrEmpty(currentBrand) ? "active" : "")">
+                    Tất cả
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-brand="Rolex"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-page="1"
+                   class="btn btn-sm btn-outline-warning rounded-pill px-3 @(currentBrand == "Rolex" ? "active" : "")">
+                    Rolex
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-brand="Omega"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-page="1"
+                   class="btn btn-sm btn-outline-warning rounded-pill px-3 @(currentBrand == "Omega" ? "active" : "")">
+                    Omega
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-brand="Casio"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-page="1"
+                   class="btn btn-sm btn-outline-warning rounded-pill px-3 @(currentBrand == "Casio" ? "active" : "")">
+                    Casio
+                </a>
+
+                <a asp-action="Index"
+                   asp-route-brand="Seiko"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-page="1"
+                   class="btn btn-sm btn-outline-warning rounded-pill px-3 @(currentBrand == "Seiko" ? "active" : "")">
+                    Seiko
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="comparePanel" class="compare-panel d-none">
+    <div class="compare-panel-header">
+        <div>
+            <strong>AI so sánh sản phẩm</strong>
+            <span id="compareCount">Chọn 0/2 sản phẩm</span>
+        </div>
+        <button type="button" onclick="clearCompareSelection()" title="Xóa lựa chọn">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <div id="compareSelectedList" class="compare-selected-list"></div>
+
+    <button type="button"
+            id="btnRunCompare"
+            class="btn btn-warning rounded-pill fw-bold w-100"
+            onclick="runAiCompare()"
+            disabled>
+        <i class="bi bi-stars me-1"></i>
+        AI so sánh ngay
+    </button>
+</div>
+
+<div class="modal fade" id="compareResultModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content compare-modal">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-stars text-warning me-2"></i>
+                    AI so sánh sản phẩm
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+
+            <div class="modal-body">
+                <div id="compareProductsGrid" class="row g-3 mb-4"></div>
+                <div id="compareAnalysis" class="compare-analysis">
+                    Đang phân tích...
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (aiSuggestedProducts != null && aiSuggestedProducts.Any())
+{
+    <div class="container mb-5">
+        <div class="ai-home-suggest-box">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <span class="ai-label">
+                        <i class="bi bi-robot me-1"></i>
+                        AI GỢI Ý HÔM NAY
+                    </span>
+
+                    <h3 class="fw-bold mt-2 mb-1">
+                        Sản phẩm đáng mua dành cho bạn
+                    </h3>
+
+                    <p class="text-muted mb-0">
+                        Hệ thống ưu tiên các mẫu còn hàng, bán chạy và có mức giá phù hợp để khách dễ lựa chọn.
+                    </p>
+                </div>
+
+                <div class="ai-score-badge">
+                    <i class="bi bi-stars me-1"></i>
+                    Recommendation System
+                </div>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var item in aiSuggestedProducts)
+                {
+                    <div class="col-lg-3 col-md-6">
+                        <div class="ai-suggest-card h-100">
+                            <div class="ai-suggest-img">
+                                <img src="@item.ImageUrl"
+                                     alt="@item.Name"
+                                     onerror="this.onerror=null;this.src='https://via.placeholder.com/300x300?text=Royal+Watch';" />
+                            </div>
+
+                            <div class="ai-suggest-body">
+                                <h6 class="fw-bold text-truncate mb-1" title="@item.Name">
+                                    @item.Name
+                                </h6>
+
+                                <div class="text-danger fw-bold mb-2">
+                                    @item.Price.ToString("#,##0") VNĐ
+                                </div>
+
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-box-seam me-1"></i>
+                                    Còn @item.Stock sản phẩm
+                                </div>
+
+                                <div class="small mb-3 ai-reason-text">
+                                    <i class="bi bi-fire text-warning me-1"></i>
+                                    AI đánh giá phù hợp vì sản phẩm còn hàng
+                                    @if (item.SoldCount > 0)
+                                    {
+                                        <span>và đã bán @item.SoldCount sản phẩm.</span>
+                                    }
+                                    else
+                                    {
+                                        <span>và có mức giá dễ tiếp cận.</span>
+                                    }
+                                </div>
+
+                                <a asp-controller="Products"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-dark btn-sm rounded-pill w-100">
+                                    Xem gợi ý
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@if (personalizedProducts != null && personalizedProducts.Any())
+{
+    <div class="container mb-5">
+        <div class="personal-ai-box">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <span class="personal-ai-label">
+                        <i class="bi bi-person-hearts me-1"></i>
+                        AI CÁ NHÂN HÓA
+                    </span>
+
+                    <h3 class="fw-bold mt-2 mb-1">
+                        Gợi ý riêng theo lịch sử mua của bạn
+                    </h3>
+
+                    <p class="text-muted mb-0">
+                        AI chọn sản phẩm dựa trên gu thương hiệu, phong cách, loại máy, chất liệu và khoảng giá bạn từng mua.
+                    </p>
+                </div>
+
+                <div class="personal-ai-badge">
+                    <i class="bi bi-clock-history me-1"></i>
+                    Personalized for you
+                </div>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var suggestion in personalizedProducts)
+                {
+                    var item = suggestion.Product;
+
+                    <div class="col-lg-3 col-md-6">
+                        <div class="personal-ai-card h-100">
+                            <div class="personal-ai-img">
+                                <img src="@item.ImageUrl"
+                                     alt="@item.Name"
+                                     onerror="this.onerror=null;this.src='https://via.placeholder.com/300x300?text=Royal+Watch';" />
+                            </div>
+
+                            <div class="personal-ai-body">
+                                <h6 class="fw-bold text-truncate mb-1" title="@item.Name">
+                                    @item.Name
+                                </h6>
+
+                                <div class="text-danger fw-bold mb-2">
+                                    @item.Price.ToString("#,##0") VNĐ
+                                </div>
+
+                                <div class="small text-muted mb-2">
+                                    <i class="bi bi-box-seam me-1"></i>
+                                    Còn @item.Stock sản phẩm
+                                </div>
+
+                                <div class="personal-ai-reason">
+                                    <i class="bi bi-stars text-warning me-1"></i>
+                                    @suggestion.Reason
+                                </div>
+
+                                <a asp-controller="Products"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-dark btn-sm rounded-pill w-100 mt-3">
+                                    Xem gợi ý riêng
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="container mb-5 pb-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-uppercase" style="letter-spacing: 4px; color: #b8860b;">
+            @if (!string.IsNullOrEmpty(currentBrand))
+            {
+                @:Đồng Hồ @currentBrand
+            }
+            else
+            {
+                @:Bộ Sưu Tập Đồng Hồ Nam
+            }
+        </h2>
+
+        <div class="d-flex justify-content-center mt-2">
+            <div style="height: 3px; width: 100px; background-color: #b8860b;"></div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-search display-1 text-muted"></i>
+            <p class="mt-3 fs-5">Rất tiếc, không tìm thấy sản phẩm nào phù hợp!</p>
+            <a asp-action="Index" class="btn btn-outline-warning px-4 rounded-pill shadow-sm">
+                Quay lại tất cả
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var item in Model)
+            {
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card h-100 shadow-sm border-0 transition-hover product-card">
+
+                        <div class="product-image-wrap p-3 d-flex align-items-center justify-content-center bg-light">
+                            <img src="@item.ImageUrl"
+                                 onerror="this.onerror=null;this.src='https://via.placeholder.com/300x300?text=Royal+Watch';"
+                                 class="card-img-top p-2 product-img"
+                                 alt="@item.Name">
+
+                            <div class="product-hover-panel">
+                                <div class="hover-title">
+                                    <i class="bi bi-stars me-1"></i>
+                                    Gợi ý nhanh
+                                </div>
+
+                                <div class="hover-info">
+                                    <span>Phong cách</span>
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Style) ? "Đang cập nhật" : item.Style)</strong>
+                                </div>
+
+                                <div class="hover-info">
+                                    <span>Chất liệu</span>
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Material) ? "Đang cập nhật" : item.Material)</strong>
+                                </div>
+
+                                <div class="hover-info">
+                                    <span>Loại máy</span>
+                                    <strong>@(string.IsNullOrWhiteSpace(item.MachineType) ? "Đang cập nhật" : item.MachineType)</strong>
+                                </div>
+
+                                <div class="hover-info">
+                                    <span>Tồn kho</span>
+                                    @if (item.Stock > 0)
+                                    {
+                                        <strong class="text-success">Còn @item.Stock sản phẩm</strong>
+                                    }
+                                    else
+                                    {
+                                        <strong class="text-danger">Hết hàng</strong>
+                                    }
+                                </div>
+
+                                <div class="ai-mini-suggest">
+                                    <i class="bi bi-robot me-1"></i>
+                                    AI gợi ý: Phù hợp với khách yêu thích
+                                    <strong>@(string.IsNullOrWhiteSpace(item.Style) ? "phong cách nam tính" : item.Style)</strong>.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-body text-center d-flex flex-column">
+                            <h6 class="card-title fw-bold text-dark text-truncate" title="@item.Name">
+                                @item.Name
+                            </h6>
+
+                            <p class="text-danger fs-5 fw-bold mt-auto mb-3">
+                                @item.Price.ToString("#,##0") VNĐ
+                            </p>
+
+                            <div class="d-grid gap-2">
+                                <a asp-controller="Products"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-outline-dark btn-sm rounded-0">
+                                    <i class="bi bi-eye"></i>
+                                    Xem chi tiết
+                                </a>
+
+                                <button type="button"
+                                        class="btn btn-outline-warning btn-sm shadow-none rounded-0 compare-toggle-btn"
+                                        data-compare-id="@item.Id"
+                                        onclick='toggleCompareProduct(
+                                            @item.Id,
+                                            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Name)),
+                                            @item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.ImageUrl))
+                                        )'>
+                                    <i class="bi bi-columns-gap"></i>
+                                    Chọn so sánh
+                                </button>
+
+                                @if (item.Stock > 0)
+                                {
+                                    <button class="btn btn-dark btn-sm shadow-none rounded-0"
+                                            onclick="addToCart(@item.Id, '@item.Name', @item.Price, '@item.ImageUrl')">
+                                        <i class="bi bi-cart-plus"></i>
+                                        Thêm vào giỏ
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary btn-sm shadow-none rounded-0" disabled>
+                                        <i class="bi bi-x-circle"></i>
+                                        Hết hàng
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav class="mt-5 d-flex justify-content-center">
+                <ul class="pagination royal-pagination">
+
+                    <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(currentPage - 1)"
+                           asp-route-searchTerm="@currentSearch"
+                           asp-route-brand="@currentBrand">
+                            <i class="bi bi-chevron-left"></i>
+                            Trước
+                        </a>
+                    </li>
+
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <li class="page-item @(i == currentPage ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-page="@i"
+                               asp-route-searchTerm="@currentSearch"
+                               asp-route-brand="@currentBrand">
+                                @i
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-page="@(currentPage + 1)"
+                           asp-route-searchTerm="@currentSearch"
+                           asp-route-brand="@currentBrand">
+                            Sau
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+
+                </ul>
+            </nav>
+        }
+    }
+</div>
+
+<style>
+    .btn-outline-warning.active {
+        background-color: #b8860b !important;
+        border-color: #b8860b !important;
+        color: white !important;
+    }
+
+    .compare-panel {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        width: min(360px, calc(100vw - 32px));
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 20px;
+        padding: 16px;
+        z-index: 9998;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
+    }
+
+    .compare-panel-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+        .compare-panel-header strong,
+        .compare-panel-header span {
+            display: block;
+        }
+
+        .compare-panel-header span {
+            color: #6b7280;
+            font-size: 0.82rem;
+            margin-top: 2px;
+        }
+
+        .compare-panel-header button {
+            align-items: center;
+            background: #f3f4f6;
+            border: none;
+            border-radius: 50%;
+            color: #374151;
+            display: flex;
+            height: 34px;
+            justify-content: center;
+            width: 34px;
+        }
+
+    .compare-selected-list {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .compare-selected-item {
+        align-items: center;
+        background: #f9fafb;
+        border: 1px solid #eee;
+        border-radius: 14px;
+        display: flex;
+        gap: 10px;
+        padding: 8px;
+    }
+
+        .compare-selected-item > div {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .compare-selected-item img {
+            background: #fff;
+            border-radius: 10px;
+            height: 42px;
+            object-fit: contain;
+            width: 42px;
+        }
+
+        .compare-selected-item strong {
+            display: block;
+            font-size: 0.84rem;
+            line-height: 1.25;
+        }
+
+        .compare-selected-item span {
+            color: #dc3545;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+    .compare-remove-btn {
+        align-items: center;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 50%;
+        color: #dc3545;
+        display: flex;
+        flex-shrink: 0;
+        height: 30px;
+        justify-content: center;
+        width: 30px;
+    }
+
+        .compare-remove-btn:hover {
+            background: #fee2e2;
+            border-color: #fecaca;
+        }
+
+    .compare-toggle-btn.active {
+        background: #b8860b !important;
+        border-color: #b8860b !important;
+        color: #fff !important;
+    }
+
+    .compare-modal {
+        border: none;
+        border-radius: 22px;
+        overflow: hidden;
+    }
+
+    .compare-result-card {
+        border: 1px solid #eee;
+        border-radius: 16px;
+        height: 100%;
+        padding: 14px;
+    }
+
+        .compare-result-card img {
+            background: #f8f9fa;
+            border-radius: 14px;
+            height: 150px;
+            object-fit: contain;
+            padding: 10px;
+            width: 100%;
+        }
+
+    .compare-result-name {
+        color: #111827;
+        font-weight: 900;
+        line-height: 1.35;
+        margin-top: 12px;
+        min-height: 44px;
+    }
+
+    .compare-result-info {
+        color: #4b5563;
+        font-size: 0.86rem;
+        line-height: 1.7;
+        margin-top: 8px;
+    }
+
+    .compare-analysis {
+        background: #fff8e1;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        border-radius: 18px;
+        color: #333;
+        line-height: 1.8;
+        padding: 18px 20px;
+    }
+
+    .overlay-dark {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.35);
+        z-index: 1;
+    }
+
+    .custom-caption {
+        z-index: 2;
+        bottom: 20% !important;
+        text-shadow: 2px 4px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .reveal-text {
+        color: #ffffff;
+        letter-spacing: 5px;
+        animation: fadeInUp 1s ease-in-out;
+    }
+
+    .italic-gold {
+        color: #b8860b !important;
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    .carousel-inner {
+        border-radius: 0 0 30px 30px;
+    }
+
+    .transition-hover {
+        transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        border: 1px solid #f1f1f1 !important;
+    }
+
+        .transition-hover:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(184, 134, 11, 0.2) !important;
+            border-color: #b8860b !important;
+        }
+
+    .product-card {
+        position: relative;
+        overflow: hidden;
+        border-radius: 14px;
+    }
+
+    .product-image-wrap {
+        height: 250px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .product-img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+        transition: all 0.4s ease;
+    }
+
+    .product-card:hover .product-img {
+        transform: scale(1.08);
+        filter: brightness(0.72);
+    }
+
+    .product-hover-panel {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: -120%;
+        background: rgba(20, 24, 27, 0.95);
+        color: white;
+        border-radius: 16px;
+        padding: 14px;
+        transition: all 0.35s ease;
+        z-index: 5;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.35);
+        max-height: 92%;
+        overflow-y: auto;
+    }
+
+    .product-card:hover .product-hover-panel {
+        bottom: 12px;
+    }
+
+    .hover-title {
+        color: #ffc107;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-size: 0.78rem;
+        margin-bottom: 8px;
+    }
+
+    .hover-info {
+        display: grid;
+        grid-template-columns: 85px 1fr;
+        gap: 8px;
+        border-bottom: 1px solid rgba(255,255,255,0.12);
+        padding: 5px 0;
+        font-size: 0.75rem;
+        line-height: 1.3;
+    }
+
+        .hover-info span {
+            color: #cfcfcf;
+        }
+
+        .hover-info strong {
+            color: #fff;
+            text-align: right;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+    .ai-mini-suggest {
+        margin-top: 10px;
+        background: rgba(184, 134, 11, 0.18);
+        border: 1px solid rgba(184, 134, 11, 0.35);
+        padding: 8px 10px;
+        border-radius: 12px;
+        font-size: 0.74rem;
+        line-height: 1.4;
+    }
+
+        .ai-mini-suggest i {
+            color: #ffc107;
+        }
+
+    .ai-home-suggest-box {
+        background: linear-gradient(135deg, #ffffff, #fffaf0);
+        border: 1px solid rgba(184, 134, 11, 0.18);
+        border-radius: 28px;
+        padding: 28px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.06);
+    }
+
+    .ai-label {
+        display: inline-block;
+        background: #1f2529;
+        color: #ffc107;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
+
+    .ai-score-badge {
+        background: rgba(184, 134, 11, 0.12);
+        color: #8a6508;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .ai-suggest-card {
+        background: white;
+        border-radius: 22px;
+        overflow: hidden;
+        border: 1px solid #f0f0f0;
+        transition: all 0.35s ease;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    }
+
+        .ai-suggest-card:hover {
+            transform: translateY(-8px);
+            border-color: #b8860b;
+            box-shadow: 0 18px 35px rgba(184, 134, 11, 0.18);
+        }
+
+    .ai-suggest-img {
+        height: 170px;
+        background: #f8f8f8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .ai-suggest-img img {
+            max-width: 85%;
+            max-height: 85%;
+            object-fit: contain;
+        }
+
+    .ai-suggest-body {
+        padding: 16px;
+    }
+
+    .ai-reason-text {
+        min-height: 42px;
+    }
+
+    .personal-ai-box {
+        background: #fff;
+        border: 1px solid rgba(31, 37, 41, 0.08);
+        border-radius: 28px;
+        padding: 28px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.07);
+    }
+
+    .personal-ai-label {
+        display: inline-block;
+        background: #b8860b;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 1px;
+    }
+
+    .personal-ai-badge {
+        background: #f9fafb;
+        color: #374151;
+        border: 1px solid #eee;
+        border-radius: 999px;
+        padding: 10px 16px;
+        font-size: 0.82rem;
+        font-weight: 800;
+    }
+
+    .personal-ai-card {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 22px;
+        overflow: hidden;
+        transition: all 0.35s ease;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    }
+
+        .personal-ai-card:hover {
+            transform: translateY(-8px);
+            border-color: #1f2529;
+            box-shadow: 0 18px 35px rgba(0, 0, 0, 0.13);
+        }
+
+    .personal-ai-img {
+        height: 170px;
+        background: #f8f8f8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .personal-ai-img img {
+            max-width: 85%;
+            max-height: 85%;
+            object-fit: contain;
+        }
+
+    .personal-ai-body {
+        padding: 16px;
+    }
+
+    .personal-ai-reason {
+        background: #fff8e1;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        border-radius: 14px;
+        color: #6b4d05;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        min-height: 58px;
+        padding: 9px 10px;
+    }
+
+    .carousel-control-prev-icon,
+    .carousel-control-next-icon {
+        background-color: rgba(184, 134, 11, 0.7);
+        border-radius: 50%;
+        padding: 20px;
+        z-index: 3;
+    }
+
+    .royal-pagination .page-link {
+        color: #1f2529;
+        border: 1px solid #ddd;
+        padding: 10px 16px;
+        font-weight: 700;
+        border-radius: 999px;
+        margin: 0 4px;
+    }
+
+    .royal-pagination .page-item.active .page-link {
+        background-color: #b8860b;
+        border-color: #b8860b;
+        color: white;
+    }
+
+    .royal-pagination .page-item.disabled .page-link {
+        color: #aaa;
+        background-color: #f5f5f5;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        const COMPARE_STORAGE_KEY = "royalCompareProducts";
+        let compareProducts = loadCompareProducts();
+
+        document.addEventListener("DOMContentLoaded", function () {
+            renderComparePanel();
+        });
+
+        function toggleCompareProduct(id, name, price, img) {
+            const existingIndex = compareProducts.findIndex(item => item.id === id);
+
+            if (existingIndex >= 0) {
+                compareProducts.splice(existingIndex, 1);
+            } else {
+                if (compareProducts.length >= 2) {
+                    alert("Bạn chỉ chọn tối đa 2 sản phẩm để so sánh.");
+                    return;
+                }
+
+                compareProducts.push({
+                    id: id,
+                    name: name,
+                    price: Number(price || 0),
+                    img: normalizeProductImage(img)
+                });
+            }
+
+            renderComparePanel();
+        }
+
+        function loadCompareProducts() {
+            try {
+                const saved = localStorage.getItem(COMPARE_STORAGE_KEY);
+                const data = saved ? JSON.parse(saved) : [];
+
+                if (!Array.isArray(data)) return [];
+
+                return data
+                    .filter(item => item && item.id && item.name)
+                    .slice(0, 2)
+                    .map(item => ({
+                        id: Number(item.id),
+                        name: item.name,
+                        price: Number(item.price || 0),
+                        img: normalizeProductImage(item.img)
+                    }));
+            } catch {
+                localStorage.removeItem(COMPARE_STORAGE_KEY);
+                return [];
+            }
+        }
+
+        function saveCompareProducts() {
+            localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareProducts));
+        }
+
+        function removeCompareProduct(id) {
+            compareProducts = compareProducts.filter(item => item.id !== id);
+            renderComparePanel();
+        }
+
+        function normalizeProductImage(img) {
+            if (!img) return "https://via.placeholder.com/80x80?text=Watch";
+            if (img.startsWith("/") || img.startsWith("http")) return img;
+            return "/" + img;
+        }
+
+        function renderComparePanel() {
+            const panel = document.getElementById("comparePanel");
+            const count = document.getElementById("compareCount");
+            const list = document.getElementById("compareSelectedList");
+            const runButton = document.getElementById("btnRunCompare");
+
+            saveCompareProducts();
+
+            document.querySelectorAll(".compare-toggle-btn").forEach(button => {
+                const id = Number(button.getAttribute("data-compare-id"));
+                button.classList.toggle("active", compareProducts.some(item => item.id === id));
+                button.innerHTML = compareProducts.some(item => item.id === id)
+                    ? "<i class='bi bi-check2-circle'></i> Đã chọn"
+                    : "<i class='bi bi-columns-gap'></i> Chọn so sánh";
+            });
+
+            panel.classList.toggle("d-none", compareProducts.length === 0);
+            count.innerText = "Chọn " + compareProducts.length + "/2 sản phẩm";
+            runButton.disabled = compareProducts.length !== 2;
+
+            list.innerHTML = compareProducts.map(item => `
+                <div class="compare-selected-item">
+                    <img src="${item.img}" alt="${escapeCompareHtml(item.name)}">
+                    <div>
+                        <strong>${escapeCompareHtml(item.name)}</strong>
+                        <span>${item.price.toLocaleString("vi-VN")} VNĐ</span>
+                    </div>
+                    <button type="button"
+                            class="compare-remove-btn"
+                            onclick="removeCompareProduct(${item.id})"
+                            title="Bỏ sản phẩm này">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+            `).join("");
+        }
+
+        function clearCompareSelection() {
+            compareProducts = [];
+            renderComparePanel();
+        }
+
+        async function runAiCompare() {
+            if (compareProducts.length !== 2) {
+                alert("Bạn hãy chọn đúng 2 sản phẩm.");
+                return;
+            }
+
+            const analysisBox = document.getElementById("compareAnalysis");
+            const grid = document.getElementById("compareProductsGrid");
+            const button = document.getElementById("btnRunCompare");
+
+            button.disabled = true;
+            button.innerHTML = "<i class='bi bi-hourglass-split me-1'></i> Đang so sánh...";
+            analysisBox.innerHTML = "<span class='text-warning fw-bold'>AI đang phân tích hai sản phẩm...</span>";
+            grid.innerHTML = "";
+
+            const modal = new bootstrap.Modal(document.getElementById("compareResultModal"));
+            modal.show();
+
+            try {
+                const response = await fetch("/Products/CompareProducts", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        productIds: compareProducts.map(item => item.id)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    analysisBox.innerHTML = "<span class='text-danger'>" + (data.message || "Không thể so sánh sản phẩm.") + "</span>";
+                    return;
+                }
+
+                grid.innerHTML = (data.products || []).map(item => `
+                    <div class="col-md-6">
+                        <div class="compare-result-card">
+                            <img src="${item.imageUrl || "https://via.placeholder.com/300x300?text=Watch"}" alt="${escapeCompareHtml(item.name)}">
+                            <div class="compare-result-name">${escapeCompareHtml(item.name)}</div>
+                            <div class="compare-result-info">
+                                <strong>Giá:</strong> ${Number(item.price).toLocaleString("vi-VN")} VNĐ<br>
+                                <strong>Phong cách:</strong> ${escapeCompareHtml(item.style)}<br>
+                                <strong>Chất liệu:</strong> ${escapeCompareHtml(item.material)}<br>
+                                <strong>Loại máy:</strong> ${escapeCompareHtml(item.machineType)}<br>
+                                <strong>Tồn kho:</strong> ${item.stock} sp · <strong>Đã bán:</strong> ${item.soldCount}
+                            </div>
+                        </div>
+                    </div>
+                `).join("");
+
+                analysisBox.innerHTML = escapeCompareHtml(data.analysis || "").replace(/\n/g, "<br>");
+            } catch (error) {
+                analysisBox.innerHTML = "<span class='text-danger'>Lỗi kết nối khi gọi AI so sánh.</span>";
+                console.log(error);
+            } finally {
+                button.disabled = compareProducts.length !== 2;
+                button.innerHTML = "<i class='bi bi-stars me-1'></i> AI so sánh ngay";
+            }
+        }
+
+        function escapeCompareHtml(text) {
+            if (!text) return "";
+
+            return text.toString()
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function addToCart(id, name, price, img) {
+            var userEmail = '@userEmail';
+
+            if (!userEmail || userEmail === "") {
+                alert("Vui lòng đăng nhập để thực hiện thêm sản phẩm vào giỏ hàng!");
+                window.location.href = '@Url.Action("Login", "Account")';
+                return;
+            }
+
+            let cartKey = 'royalCart_' + userEmail.replace(/[@@.]/g, '_');
+
+            let cart = JSON.parse(localStorage.getItem(cartKey)) || [];
+
+            let fixedImg = img;
+            if (img && !img.startsWith('/') && !img.startsWith('http')) {
+                fixedImg = '/' + img;
+            }
+
+            let existingItem = cart.find(x => x.id === id);
+
+            if (existingItem) {
+                existingItem.quantity = (existingItem.quantity || 1) + 1;
+            } else {
+                cart.push({
+                    id: id,
+                    name: name,
+                    price: price,
+                    img: fixedImg,
+                    quantity: 1
+                });
+            }
+
+            localStorage.setItem(cartKey, JSON.stringify(cart));
+
+            if (typeof window.updateCartCount === "function") {
+                window.updateCartCount();
+            }
+
+            alert('Đã thêm "' + name + '" vào giỏ hàng!');
+        }
+    </script>
+}

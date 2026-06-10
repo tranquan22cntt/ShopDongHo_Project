@@ -1,0 +1,399 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.ProductReview>
+
+@{
+    ViewData["Title"] = "Quản lý đánh giá";
+
+    var reviews = Model ?? Enumerable.Empty<ShopDongHo_Project.Models.ProductReview>();
+    int totalReviews = ViewBag.TotalReviews ?? 0;
+
+    double avgRating = reviews.Any() ? reviews.Average(r => r.Rating) : 0;
+}
+
+<div class="admin-page">
+    <div class="page-hero mb-4">
+        <div>
+            <p class="page-subtitle mb-2">
+                <i class="bi bi-star-half me-2"></i>
+                REVIEW MANAGEMENT
+            </p>
+            <h2 class="page-title mb-2">Quản lý đánh giá</h2>
+            <p class="page-desc mb-0">
+                Theo dõi đánh giá của khách hàng để cải thiện sản phẩm và dịch vụ.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="review-stat dark">
+                <span>Tổng đánh giá</span>
+                <h3>@totalReviews</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="review-stat gold">
+                <span>Điểm trung bình</span>
+                <h3>@avgRating.ToString("0.0") / 5</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h5 class="mb-1">
+                <i class="bi bi-chat-left-text me-2"></i>
+                Danh sách đánh giá sản phẩm
+            </h5>
+            <p class="text-muted mb-0 small">
+                Hiển thị các đánh giá mới nhất từ khách hàng.
+            </p>
+        </div>
+
+        @if (!reviews.Any())
+        {
+            <div class="empty-box">
+                <i class="bi bi-star"></i>
+                <p>Chưa có đánh giá nào.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Khách hàng</th>
+                            <th class="text-center">Số sao</th>
+                            <th>Bình luận</th>
+                            <th>Ngày đánh giá</th>
+                            <th>Phản hồi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in reviews)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">
+                                        @(item.Product?.Name ?? "Không rõ sản phẩm")
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @(item.User?.FullName ?? "Khách hàng")
+                                    </div>
+                                    <small class="text-muted">
+                                        @(item.User?.Email ?? "Không có email")
+                                    </small>
+                                </td>
+
+                                <td class="text-center">
+                                    <div class="rating-stars">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            if (i <= item.Rating)
+                                            {
+                                                <i class="bi bi-star-fill"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-star"></i>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @if (string.IsNullOrWhiteSpace(item.Comment))
+                                    {
+                                        <span class="text-muted">Không có nội dung</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@item.Comment</span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @item.CreatedAt.ToString("dd/MM/yyyy")
+                                    </div>
+                                    <small class="text-muted">
+                                        @item.CreatedAt.ToString("HH:mm")
+                                    </small>
+                                </td>
+
+                                <td class="review-reply-cell">
+                                    @if (item.Replies != null && item.Replies.Any())
+                                    {
+                                        <div class="reply-list mb-3">
+                                            @foreach (var reply in item.Replies.OrderBy(r => r.CreatedAt))
+                                            {
+                                                <div class="reply-item">
+                                                    <div class="reply-meta">
+                                                        <strong>@(reply.User?.FullName ?? "Admin")</strong>
+                                                        <span>@reply.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                                                    </div>
+                                                    <p>@reply.Comment</p>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+
+                                    <form asp-controller="Admin"
+                                          asp-action="ReplyReview"
+                                          method="post"
+                                          class="review-reply-form">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="reviewId" value="@item.Id" />
+
+                                        <textarea name="reply"
+                                                  id="reply-@item.Id"
+                                                  class="form-control"
+                                                  rows="3"
+                                                  placeholder="Nhập phản hồi cho khách..."
+                                                  required></textarea>
+
+                                        <small id="reply-note-@item.Id" class="reply-note"></small>
+
+                                        <div class="d-flex gap-2 mt-2 flex-wrap">
+                                            <button type="button"
+                                                    id="ai-reply-btn-@item.Id"
+                                                    class="btn btn-outline-warning btn-sm rounded-pill fw-bold"
+                                                    onclick='generateReviewReply(
+                                                        @item.Id,
+                                                        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Product?.Name ?? "sản phẩm")),
+                                                        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.User?.FullName ?? "quý khách")),
+                                                        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Comment ?? "")),
+                                                        @item.Rating
+                                                    )'>
+                                                <i class="bi bi-stars me-1"></i>
+                                                AI viết phản hồi
+                                            </button>
+
+                                            <button type="submit"
+                                                    class="btn btn-dark btn-sm rounded-pill fw-bold">
+                                                <i class="bi bi-send me-1"></i>
+                                                Gửi phản hồi
+                                            </button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .admin-page {
+        padding-bottom: 30px;
+    }
+
+    .page-hero {
+        background: linear-gradient(135deg, #1a1a1a, #2c2c2c);
+        color: white;
+        border-radius: 24px;
+        padding: 28px 30px;
+        box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    }
+
+    .page-subtitle {
+        color: #d6aa3b;
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-size: 0.78rem;
+    }
+
+    .page-title {
+        font-weight: 900;
+        font-size: 2rem;
+    }
+
+    .page-desc {
+        color: rgba(255,255,255,0.75);
+    }
+
+    .review-stat {
+        color: white;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 0 14px 32px rgba(0,0,0,0.12);
+    }
+
+        .review-stat span {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 800;
+            opacity: 0.88;
+        }
+
+        .review-stat h3 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            margin: 10px 0 0;
+        }
+
+        .review-stat.dark {
+            background: linear-gradient(135deg, #111827, #1f2937);
+        }
+
+        .review-stat.gold {
+            background: linear-gradient(135deg, #b8860b, #d6a72c);
+        }
+
+    .admin-card {
+        background: white;
+        border-radius: 24px;
+        border: 1px solid #eee;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .admin-card-header {
+        padding: 22px 24px;
+        border-bottom: 1px solid #eee;
+    }
+
+        .admin-card-header h5 {
+            font-weight: 800;
+        }
+
+    .admin-table th {
+        color: #6b7280;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        padding: 14px 18px;
+    }
+
+    .admin-table td {
+        padding: 16px 18px;
+    }
+
+    .rating-stars {
+        color: #f59e0b;
+        white-space: nowrap;
+    }
+
+    .empty-box {
+        padding: 60px 20px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+        .empty-box i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+    .review-reply-cell {
+        min-width: 320px;
+    }
+
+    .review-reply-form textarea {
+        border-radius: 14px;
+        border-color: #e5e7eb;
+        font-size: 0.9rem;
+        resize: vertical;
+    }
+
+        .review-reply-form textarea:focus {
+            border-color: #b8860b;
+            box-shadow: 0 0 0 0.15rem rgba(184, 134, 11, 0.15);
+        }
+
+    .reply-note {
+        display: block;
+        min-height: 20px;
+        margin-top: 6px;
+        color: #6b7280;
+        font-size: 0.78rem;
+    }
+
+    .reply-list {
+        display: grid;
+        gap: 8px;
+    }
+
+    .reply-item {
+        background: #fff8e1;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        border-radius: 14px;
+        padding: 10px 12px;
+    }
+
+        .reply-item p {
+            color: #374151;
+            font-size: 0.86rem;
+            line-height: 1.55;
+            margin: 6px 0 0;
+        }
+
+    .reply-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        color: #6b4d05;
+        font-size: 0.75rem;
+    }
+</style>
+
+<script>
+    async function generateReviewReply(reviewId, productName, customerName, comment, rating) {
+        const textarea = document.getElementById("reply-" + reviewId);
+        const note = document.getElementById("reply-note-" + reviewId);
+        const button = document.getElementById("ai-reply-btn-" + reviewId);
+
+        if (!comment || !comment.trim()) {
+            note.innerHTML = "<span class='text-danger'>Đánh giá chưa có nội dung để AI phản hồi.</span>";
+            return;
+        }
+
+        button.disabled = true;
+        button.innerHTML = "<i class='bi bi-hourglass-split me-1'></i> Đang viết...";
+        note.innerHTML = "<span class='text-warning fw-bold'>AI đang viết phản hồi...</span>";
+
+        try {
+            const response = await fetch("/Admin/GenerateReviewReply", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    productName: productName,
+                    customerName: customerName,
+                    comment: comment,
+                    rating: rating
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                textarea.value = data.reply || "";
+                note.innerHTML = "<span class='text-success fw-bold'>Đã tạo phản hồi bằng AI.</span>";
+
+                if (data.note) {
+                    note.innerHTML += "<br/><span class='text-muted'>" + data.note + "</span>";
+                }
+            } else {
+                note.innerHTML = "<span class='text-danger'>" + (data.message || "Không thể tạo phản hồi.") + "</span>";
+            }
+        } catch (error) {
+            note.innerHTML = "<span class='text-danger'>Lỗi kết nối khi gọi AI.</span>";
+            console.log(error);
+        } finally {
+            button.disabled = false;
+            button.innerHTML = "<i class='bi bi-stars me-1'></i> AI viết phản hồi";
+        }
+    }
+</script>

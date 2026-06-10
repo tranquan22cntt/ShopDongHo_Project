@@ -1,0 +1,28 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local configuration with secrets
+appsettings.json
+appsettings.Development.json
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+docx_render_check/
+
+# Reports / generated documents
+*.docx
+*.pdf
+
+# OS files
+Thumbs.db
+Desktop.ini

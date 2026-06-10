@@ -1,0 +1,563 @@
+﻿@model IEnumerable<ShopDongHo_Project.Models.Product>
+
+@{
+    ViewData["Title"] = "Quản lý tồn kho";
+
+    int totalStock = ViewBag.TotalStock ?? 0;
+    int outOfStock = ViewBag.OutOfStock ?? 0;
+    int lowStock = ViewBag.LowStock ?? 0;
+    var bestSelling = ViewBag.BestSelling as ShopDongHo_Project.Models.Product;
+    var inventoryAiSuggestions = ViewBag.InventoryAiSuggestions as List<ShopDongHo_Project.Controllers.InventoryAiSuggestion>
+        ?? new List<ShopDongHo_Project.Controllers.InventoryAiSuggestion>();
+    var slowMovingProducts = ViewBag.SlowMovingProducts as List<ShopDongHo_Project.Models.Product>
+        ?? new List<ShopDongHo_Project.Models.Product>();
+    var restockProducts = ViewBag.RestockProducts as List<ShopDongHo_Project.Models.Product>
+        ?? new List<ShopDongHo_Project.Models.Product>();
+
+    var products = Model ?? Enumerable.Empty<ShopDongHo_Project.Models.Product>();
+}
+
+<div class="admin-page">
+    <div class="page-hero mb-4">
+        <div>
+            <p class="page-subtitle mb-2">
+                <i class="bi bi-boxes me-2"></i>
+                INVENTORY MANAGEMENT
+            </p>
+            <h2 class="page-title mb-2">Quản lý tồn kho</h2>
+            <p class="page-desc mb-0">
+                Theo dõi số lượng sản phẩm còn lại, sản phẩm sắp hết hàng và sản phẩm bán chạy.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <div class="inventory-card blue">
+                <span>Tổng tồn kho</span>
+                <h3>@totalStock</h3>
+                <p>Sản phẩm còn trong kho</p>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="inventory-card red">
+                <span>Hết hàng</span>
+                <h3>@outOfStock</h3>
+                <p>Sản phẩm cần nhập lại</p>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="inventory-card gold">
+                <span>Sắp hết</span>
+                <h3>@lowStock</h3>
+                <p>Sản phẩm còn từ 1 đến 5</p>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="inventory-card green">
+                <span>Bán chạy</span>
+                <h3>@(bestSelling?.SoldCount ?? 0)</h3>
+                <p>@(bestSelling?.Name ?? "Chưa có dữ liệu")</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="ai-inventory-panel mb-4">
+        <div class="ai-inventory-header">
+            <div>
+                <p class="ai-kicker mb-1">
+                    <i class="bi bi-stars me-1"></i>
+                    AI tồn kho
+                </p>
+                <h5 class="mb-1">Gợi ý nhập hàng và cảnh báo tồn kho</h5>
+                <p class="text-muted mb-0 small">
+                    Dựa trên số lượng còn lại, số đã bán và tốc độ xoay hàng hiện tại.
+                </p>
+            </div>
+
+            <div class="ai-inventory-summary">
+                <span>@restockProducts.Count mẫu nên nhập</span>
+                <span>@slowMovingProducts.Count mẫu bán chậm</span>
+            </div>
+        </div>
+
+        @if (!inventoryAiSuggestions.Any())
+        {
+            <div class="ai-empty">
+                <i class="bi bi-check-circle"></i>
+                Tồn kho hiện ổn định, chưa có cảnh báo cần xử lý ngay.
+            </div>
+        }
+        else
+        {
+            <div class="row g-3 p-3 pt-0">
+                @foreach (var suggestion in inventoryAiSuggestions)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <div class="ai-inventory-item @suggestion.PriorityClass">
+                            <div class="d-flex gap-3">
+                                <div class="ai-product-mini">
+                                    <img src="@suggestion.Product.ImageUrl"
+                                         alt="@suggestion.Product.Name"
+                                         onerror="this.onerror=null;this.src='https://via.placeholder.com/80x80?text=Watch';" />
+                                </div>
+
+                                <div class="min-w-0">
+                                    <div class="ai-alert-title">@suggestion.Title</div>
+                                    <h6>@suggestion.Product.Name</h6>
+                                    <p>@suggestion.Message</p>
+                                </div>
+                            </div>
+
+                            <div class="ai-action-row">
+                                <span>@suggestion.ActionText</span>
+
+                                @if (suggestion.SuggestedImportQuantity > 0)
+                                {
+                                    <strong>Nhập khoảng @suggestion.SuggestedImportQuantity sp</strong>
+                                }
+                                else
+                                {
+                                    <strong>Ưu tiên xả hàng</strong>
+                                }
+                            </div>
+
+                            <a asp-controller="Products"
+                               asp-action="Edit"
+                               asp-route-id="@suggestion.Product.Id"
+                               class="btn btn-sm btn-dark rounded-pill w-100 mt-3">
+                                Cập nhật tồn kho
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-list-check me-2"></i>
+                    Danh sách tồn kho
+                </h5>
+                <p class="text-muted mb-0 small">
+                    Sắp xếp theo sản phẩm có tồn kho thấp trước.
+                </p>
+            </div>
+        </div>
+
+        @if (!products.Any())
+        {
+            <div class="empty-box">
+                <i class="bi bi-inbox"></i>
+                <p>Chưa có sản phẩm nào.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th class="text-end">Giá</th>
+                            <th class="text-center">Tồn kho</th>
+                            <th class="text-center">Đã bán</th>
+                            <th class="text-center">Trạng thái</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in products)
+                        {
+                            string statusText;
+                            string statusClass;
+
+                            if (item.Stock <= 0)
+                            {
+                                statusText = "Hết hàng";
+                                statusClass = "status-danger";
+                            }
+                            else if (item.Stock <= 5)
+                            {
+                                statusText = "Sắp hết";
+                                statusClass = "status-warning";
+                            }
+                            else
+                            {
+                                statusText = "Còn hàng";
+                                statusClass = "status-success";
+                            }
+
+                            <tr>
+                                <td>
+                                    <div class="product-cell">
+                                        <div class="product-thumb">
+                                            <img src="@item.ImageUrl"
+                                                 alt="@item.Name"
+                                                 onerror="this.onerror=null;this.src='https://via.placeholder.com/80x80?text=Watch';" />
+                                        </div>
+
+                                        <div>
+                                            <div class="fw-bold">@item.Name</div>
+                                            <small class="text-muted">
+                                                @(string.IsNullOrWhiteSpace(item.MachineType) ? "Chưa cập nhật loại máy" : item.MachineType)
+                                            </small>
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td class="text-end fw-bold text-danger">
+                                    @item.Price.ToString("#,##0") VNĐ
+                                </td>
+
+                                <td class="text-center">
+                                    <span class="stock-number">@item.Stock</span>
+                                </td>
+
+                                <td class="text-center">
+                                    @item.SoldCount
+                                </td>
+
+                                <td class="text-center">
+                                    <span class="status-pill @statusClass">@statusText</span>
+                                </td>
+
+                                <td class="text-center">
+                                    <a asp-controller="Products"
+                                       asp-action="Edit"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-dark rounded-pill">
+                                        Cập nhật
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .admin-page {
+        padding-bottom: 30px;
+    }
+
+    .page-hero {
+        background: linear-gradient(135deg, #1a1a1a, #2c2c2c);
+        color: white;
+        border-radius: 24px;
+        padding: 28px 30px;
+        box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    }
+
+    .page-subtitle {
+        color: #d6aa3b;
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-size: 0.78rem;
+    }
+
+    .page-title {
+        font-weight: 900;
+        font-size: 2rem;
+    }
+
+    .page-desc {
+        color: rgba(255,255,255,0.75);
+    }
+
+    .inventory-card {
+        color: white;
+        border-radius: 22px;
+        padding: 22px;
+        min-height: 155px;
+        box-shadow: 0 14px 32px rgba(0,0,0,0.12);
+    }
+
+        .inventory-card span {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 800;
+            opacity: 0.88;
+        }
+
+        .inventory-card h3 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            margin: 10px 0 6px;
+        }
+
+        .inventory-card p {
+            margin: 0;
+            opacity: 0.86;
+        }
+
+        .inventory-card.blue {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        }
+
+        .inventory-card.red {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+        }
+
+        .inventory-card.gold {
+            background: linear-gradient(135deg, #b8860b, #d6a72c);
+        }
+
+        .inventory-card.green {
+            background: linear-gradient(135deg, #16a34a, #166534);
+        }
+
+    .admin-card {
+        background: white;
+        border-radius: 24px;
+        border: 1px solid #eee;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .ai-inventory-panel {
+        background: #fff;
+        border: 1px solid #eee;
+        border-radius: 24px;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .ai-inventory-header {
+        padding: 22px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+        .ai-inventory-header h5 {
+            font-weight: 900;
+        }
+
+    .ai-kicker {
+        color: #b8860b;
+        font-weight: 900;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        font-size: 0.78rem;
+    }
+
+    .ai-inventory-summary {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+        .ai-inventory-summary span {
+            background: #f9fafb;
+            border: 1px solid #eee;
+            border-radius: 999px;
+            color: #374151;
+            font-size: 0.82rem;
+            font-weight: 800;
+            padding: 8px 12px;
+        }
+
+    .ai-empty {
+        border-top: 1px solid #eee;
+        color: #166534;
+        font-weight: 800;
+        padding: 22px 24px;
+    }
+
+        .ai-empty i {
+            margin-right: 6px;
+        }
+
+    .ai-inventory-item {
+        border: 1px solid #eee;
+        border-radius: 18px;
+        height: 100%;
+        padding: 15px;
+        background: #fff;
+    }
+
+        .ai-inventory-item.danger {
+            border-color: rgba(220, 38, 38, 0.35);
+            background: #fff7f7;
+        }
+
+        .ai-inventory-item.warning {
+            border-color: rgba(184, 134, 11, 0.35);
+            background: #fffaf0;
+        }
+
+        .ai-inventory-item.info {
+            border-color: rgba(37, 99, 235, 0.25);
+            background: #f8fbff;
+        }
+
+        .ai-inventory-item.slow {
+            border-color: rgba(107, 114, 128, 0.25);
+            background: #fafafa;
+        }
+
+    .ai-product-mini {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        background: #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+        .ai-product-mini img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+    .ai-alert-title {
+        color: #b8860b;
+        font-size: 0.75rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+    }
+
+    .ai-inventory-item h6 {
+        color: #111827;
+        font-weight: 900;
+        line-height: 1.35;
+        margin-bottom: 6px;
+    }
+
+    .ai-inventory-item p {
+        color: #4b5563;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        margin: 0;
+    }
+
+    .ai-action-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        border-top: 1px solid rgba(0,0,0,0.08);
+        margin-top: 14px;
+        padding-top: 12px;
+    }
+
+        .ai-action-row span {
+            color: #6b7280;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .ai-action-row strong {
+            color: #111827;
+            font-size: 0.82rem;
+            text-align: right;
+        }
+
+    .admin-card-header {
+        padding: 22px 24px;
+        border-bottom: 1px solid #eee;
+    }
+
+        .admin-card-header h5 {
+            font-weight: 800;
+        }
+
+    .admin-table th {
+        color: #6b7280;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        padding: 14px 18px;
+    }
+
+    .admin-table td {
+        padding: 16px 18px;
+    }
+
+    .product-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .product-thumb {
+        width: 58px;
+        height: 58px;
+        border-radius: 14px;
+        background: #f8f8f8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+        .product-thumb img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+    .stock-number {
+        font-weight: 900;
+        font-size: 1.1rem;
+        color: #1a1a1a;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 100px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .status-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .empty-box {
+        padding: 60px 20px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+        .empty-box i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+</style>

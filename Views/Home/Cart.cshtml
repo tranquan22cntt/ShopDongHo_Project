@@ -1,0 +1,728 @@
+﻿@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Giỏ hàng - Royal Timepieces";
+    var userName = Context.Session.GetString("UserName") ?? "Quý khách";
+    var userEmail = Context.Session.GetString("UserEmail") ?? "Guest";
+}
+
+<div class="container mt-5 mb-5" style="min-height: 65vh;">
+    <div class="d-flex align-items-center mb-4">
+        <h2 class="fw-bold text-uppercase mb-0" style="color: #b8860b; border-left: 5px solid #b8860b; padding-left: 15px;">
+            Giỏ hàng của bạn
+        </h2>
+        <span class="ms-3 text-muted">(Khách hàng: @userName)</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div id="cart-items-container"></div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-lg rounded-4 p-4 sticky-top" style="top: 100px;">
+                <h4 class="fw-bold mb-4 border-bottom pb-2">Tóm tắt đơn hàng</h4>
+
+                <div class="mb-4">
+                    <h6 class="fw-bold small text-muted text-uppercase mb-3">Phương thức thanh toán</h6>
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="payMethod"
+                               id="payCOD"
+                               value="COD"
+                               checked>
+
+                        <label class="form-check-label fw-semibold"
+                               for="payCOD">
+                            <i class="bi bi-cash-coin me-2"></i>
+                            Thanh toán bằng tiền mặt
+                        </label>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="payMethod"
+                               id="payBankTransfer"
+                               value="BANK_TRANSFER">
+
+                        <label class="form-check-label fw-bold text-primary d-flex align-items-center"
+                               for="payBankTransfer">
+                            <i class="bi bi-qr-code me-2"></i>
+                            Thanh toán chuyển khoản
+                        </label>
+                    </div>
+                </div>
+
+                <div class="coupon-box mb-4">
+                    <h6 class="fw-bold small text-muted text-uppercase mb-3">
+                        <i class="bi bi-ticket-perforated me-1"></i>
+                        Mã giảm giá
+                    </h6>
+
+                    <div class="input-group">
+                        <input type="text"
+                               id="coupon-code"
+                               class="form-control shadow-none"
+                               placeholder="Nhập mã giảm giá..." />
+
+                        <button class="btn btn-dark fw-bold"
+                                type="button"
+                                onclick="applyCoupon()">
+                            Áp dụng
+                        </button>
+                    </div>
+
+                    <div id="coupon-message" class="small mt-2"></div>
+
+                    <div id="applied-coupon-box" class="applied-coupon mt-3 d-none">
+                        <div>
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Đã áp dụng mã:
+                            <strong id="applied-coupon-code"></strong>
+                        </div>
+
+                        <button type="button"
+                                class="btn-remove-coupon"
+                                onclick="removeCoupon()">
+                            Gỡ mã
+                        </button>
+                    </div>
+
+                    <div class="available-coupons mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="available-coupons-title">
+                                <i class="bi bi-stars me-1"></i>
+                                Mã khách có thể dùng
+                            </span>
+                        </div>
+
+                        <div id="available-coupons-list" class="available-coupons-list">
+                            <div class="small text-muted">Đang tải mã giảm giá...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Số lượng sản phẩm:</span>
+                    <span id="total-qty" class="fw-bold fs-5">0</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Tạm tính:</span>
+                    <span id="subtotal-price" class="fw-bold">0 VNĐ</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Giảm giá:</span>
+                    <span id="discount-price" class="fw-bold text-success">-0 VNĐ</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-4 border-top pt-3">
+                    <span class="fw-bold fs-5 text-uppercase">Tổng cộng:</span>
+                    <span id="total-price" class="fw-bold text-danger fs-3">0 VNĐ</span>
+                </div>
+
+                <button class="btn btn-dark w-100 py-3 rounded-pill fw-bold text-uppercase shadow-sm mb-3"
+                        onclick="checkout()">
+                    <i class="bi bi-credit-card-2-front me-2"></i> Thanh toán ngay
+                </button>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary w-100 py-2 rounded-pill fw-bold small text-decoration-none text-center">
+                    Tiếp tục mua sắm
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .shadow-hover {
+        transition: all 0.3s ease;
+    }
+
+        .shadow-hover:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px rgba(0,0,0,0.12) !important;
+        }
+
+    .coupon-box {
+        background: #fffaf0;
+        border: 1px dashed rgba(184, 134, 11, 0.55);
+        border-radius: 18px;
+        padding: 16px;
+    }
+
+        .coupon-box .form-control {
+            border-radius: 999px 0 0 999px;
+            border-color: rgba(184, 134, 11, 0.35);
+            font-weight: 600;
+        }
+
+        .coupon-box .btn {
+            border-radius: 0 999px 999px 0;
+            padding-left: 18px;
+            padding-right: 18px;
+        }
+
+    .applied-coupon {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+        border-radius: 14px;
+        padding: 10px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.86rem;
+        font-weight: 700;
+    }
+
+    .btn-remove-coupon {
+        border: none;
+        background: transparent;
+        color: #991b1b;
+        font-weight: 800;
+        font-size: 0.82rem;
+    }
+
+        .btn-remove-coupon:hover {
+            text-decoration: underline;
+        }
+
+    .available-coupons {
+        border-top: 1px solid rgba(184, 134, 11, 0.18);
+        padding-top: 12px;
+    }
+
+    .available-coupons-title {
+        color: #7c5a06;
+        font-size: 0.82rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .available-coupons-list {
+        display: grid;
+        gap: 10px;
+        max-height: 260px;
+        overflow-y: auto;
+        padding-right: 2px;
+    }
+
+    .available-coupon-card {
+        background: #fff;
+        border: 1px solid rgba(184, 134, 11, 0.18);
+        border-radius: 14px;
+        padding: 11px 12px;
+    }
+
+    .available-coupon-code {
+        color: #111827;
+        font-size: 0.94rem;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+    }
+
+    .available-coupon-discount {
+        color: #dc2626;
+        font-size: 0.86rem;
+        font-weight: 800;
+    }
+
+    .available-coupon-date {
+        color: #6b7280;
+        font-size: 0.76rem;
+        line-height: 1.45;
+    }
+
+    .available-coupon-status {
+        border-radius: 999px;
+        display: inline-flex;
+        font-size: 0.7rem;
+        font-weight: 800;
+        padding: 3px 8px;
+    }
+
+    .available-coupon-status.usable {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .available-coupon-status.upcoming {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .available-coupon-use {
+        border: none;
+        background: #1f2328;
+        color: #fff;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        padding: 6px 11px;
+        white-space: nowrap;
+    }
+
+    .available-coupon-use:disabled {
+        background: #e5e7eb;
+        color: #6b7280;
+        cursor: not-allowed;
+    }
+
+    .qty-control {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #ddd;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #fff;
+    }
+
+        .qty-control button {
+            width: 34px;
+            height: 32px;
+            border: none;
+            background: #f8f8f8;
+            font-weight: 800;
+        }
+
+        .qty-control span {
+            min-width: 36px;
+            text-align: center;
+            font-weight: 800;
+        }
+</style>
+
+<script>
+    const USER_EMAIL = "@userEmail";
+
+    let currentSubtotal = 0;
+    let currentDiscount = 0;
+    let currentTotal = 0;
+    let appliedCouponCode = "";
+
+    function getCartKey() {
+        let safeEmail = USER_EMAIL.replace(/[^a-zA-Z0-9]/g, '_');
+        return 'royalCart_' + safeEmail;
+    }
+
+    function getCouponKey() {
+        let safeEmail = USER_EMAIL.replace(/[^a-zA-Z0-9]/g, '_');
+        return 'royalCoupon_' + safeEmail;
+    }
+
+    function formatMoney(value) {
+        value = Math.max(0, parseInt(value) || 0);
+        return value.toLocaleString('vi-VN') + " VNĐ";
+    }
+
+    function formatCouponDate(value) {
+        if (!value) return "Không giới hạn";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Không giới hạn";
+        }
+
+        return date.toLocaleDateString('vi-VN');
+    }
+
+    function getCart() {
+        let cartKey = getCartKey();
+        let cartData = localStorage.getItem(cartKey);
+        return cartData ? JSON.parse(cartData) : [];
+    }
+
+    function saveCart(cart) {
+        localStorage.setItem(getCartKey(), JSON.stringify(cart));
+    }
+
+    function calculateSubtotal(cart) {
+        let total = 0;
+
+        cart.forEach(item => {
+            let priceVal = parseInt(item.price || item.Price) || 0;
+            let qtyVal = parseInt(item.quantity || item.Quantity) || 1;
+
+            if (qtyVal < 1) qtyVal = 1;
+
+            total += priceVal * qtyVal;
+        });
+
+        return total;
+    }
+
+    function loadSavedCoupon() {
+        let saved = localStorage.getItem(getCouponKey());
+
+        if (!saved) return;
+
+        try {
+            let data = JSON.parse(saved);
+
+            if (data && data.code) {
+                appliedCouponCode = data.code;
+                currentDiscount = parseInt(data.discount) || 0;
+            }
+        } catch {
+            localStorage.removeItem(getCouponKey());
+        }
+    }
+
+    function saveCoupon() {
+        if (!appliedCouponCode) {
+            localStorage.removeItem(getCouponKey());
+            return;
+        }
+
+        localStorage.setItem(getCouponKey(), JSON.stringify({
+            code: appliedCouponCode,
+            discount: currentDiscount
+        }));
+    }
+
+    function updateSummary(cart) {
+        currentSubtotal = calculateSubtotal(cart);
+
+        if (currentSubtotal <= 0) {
+            currentDiscount = 0;
+            appliedCouponCode = "";
+            localStorage.removeItem(getCouponKey());
+        }
+
+        if (currentDiscount > currentSubtotal) {
+            currentDiscount = currentSubtotal;
+        }
+
+        currentTotal = currentSubtotal - currentDiscount;
+
+        document.getElementById('total-qty').innerText = cart.reduce((sum, item) => {
+            let qtyVal = parseInt(item.quantity || item.Quantity) || 1;
+            return sum + qtyVal;
+        }, 0);
+
+        document.getElementById('subtotal-price').innerText = formatMoney(currentSubtotal);
+        document.getElementById('discount-price').innerText = "-" + formatMoney(currentDiscount);
+        document.getElementById('total-price').innerText = formatMoney(currentTotal);
+
+        const appliedBox = document.getElementById('applied-coupon-box');
+        const appliedCode = document.getElementById('applied-coupon-code');
+
+        if (appliedCouponCode && currentDiscount > 0) {
+            appliedBox.classList.remove('d-none');
+            appliedCode.innerText = appliedCouponCode;
+        } else {
+            appliedBox.classList.add('d-none');
+            appliedCode.innerText = "";
+        }
+
+        saveCoupon();
+    }
+
+    function loadCart() {
+        loadSavedCoupon();
+
+        let cart = getCart();
+
+        let container = document.getElementById('cart-items-container');
+        if (!container) return;
+
+        if (cart.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-5 bg-white rounded-4 shadow-sm border">
+                    <i class="bi bi-cart-x display-1 text-muted"></i>
+                    <p class="mt-3 fs-5 text-muted">Giỏ hàng của bạn đang trống.</p>
+                </div>`;
+
+            updateSummary([]);
+            return;
+        }
+
+        let html = '';
+
+        cart.forEach((item, index) => {
+            let priceVal = parseInt(item.price || item.Price) || 0;
+            let qtyVal = parseInt(item.quantity || item.Quantity) || 1;
+
+            if (qtyVal < 1) qtyVal = 1;
+
+            let lineTotal = priceVal * qtyVal;
+            let img = item.img || item.Img || "";
+            let name = item.name || item.Name || "Sản phẩm";
+
+            html += `
+                <div class="card mb-3 border-0 shadow-sm rounded-4 p-3 shadow-hover">
+                    <div class="row align-items-center">
+                        <div class="col-3 col-md-2 text-center">
+                            <img src="${img}" class="img-fluid rounded shadow-sm" style="max-height: 80px;"
+                                 onerror="this.onerror=null;this.src='https://via.placeholder.com/90x90?text=Watch';">
+                        </div>
+
+                        <div class="col-9 col-md-5">
+                            <h6 class="fw-bold mb-1 fs-5 text-dark">${name}</h6>
+                            <p class="text-danger fw-bold mb-0">${formatMoney(priceVal)}</p>
+                        </div>
+
+                        <div class="col-7 col-md-3 mt-3 mt-md-0">
+                            <div class="qty-control">
+                                <button type="button" onclick="changeQuantity(${index}, -1)">-</button>
+                                <span>${qtyVal}</span>
+                                <button type="button" onclick="changeQuantity(${index}, 1)">+</button>
+                            </div>
+
+                            <div class="small text-muted mt-1">
+                                Thành tiền: <strong>${formatMoney(lineTotal)}</strong>
+                            </div>
+                        </div>
+
+                        <div class="col-5 col-md-2 text-end mt-3 mt-md-0">
+                            <button class="btn text-danger p-0 border-0 bg-transparent" onclick="removeItem(${index})">
+                                <i class="bi bi-trash3-fill fs-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+
+        container.innerHTML = html;
+        updateSummary(cart);
+    }
+
+    function changeQuantity(index, change) {
+        let cart = getCart();
+
+        if (!cart[index]) return;
+
+        let currentQty = parseInt(cart[index].quantity || cart[index].Quantity) || 1;
+        let newQty = currentQty + change;
+
+        if (newQty < 1) {
+            newQty = 1;
+        }
+
+        cart[index].quantity = newQty;
+        saveCart(cart);
+
+        loadCart();
+
+        if (typeof window.updateCartCount === "function") {
+            window.updateCartCount();
+        }
+    }
+
+    async function applyCoupon() {
+        let codeInput = document.getElementById('coupon-code');
+        let messageBox = document.getElementById('coupon-message');
+
+        let code = codeInput.value.trim().toUpperCase();
+        let cart = getCart();
+
+        messageBox.innerHTML = "";
+
+        if (cart.length === 0) {
+            messageBox.innerHTML = `<span class="text-danger fw-bold">Giỏ hàng đang trống, không thể áp dụng mã.</span>`;
+            return;
+        }
+
+        if (!code) {
+            messageBox.innerHTML = `<span class="text-danger fw-bold">Vui lòng nhập mã giảm giá.</span>`;
+            return;
+        }
+
+        let subtotal = calculateSubtotal(cart);
+
+        try {
+            const response = await fetch('/Admin/ValidateCoupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    code: code,
+                    subtotal: subtotal
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                appliedCouponCode = data.code || code;
+                currentDiscount = parseInt(data.discountAmount) || 0;
+
+                messageBox.innerHTML = `<span class="text-success fw-bold">${data.message || "Áp dụng mã giảm giá thành công."}</span>`;
+
+                updateSummary(cart);
+            } else {
+                appliedCouponCode = "";
+                currentDiscount = 0;
+                localStorage.removeItem(getCouponKey());
+
+                messageBox.innerHTML = `<span class="text-danger fw-bold">${data.message || "Mã giảm giá không hợp lệ."}</span>`;
+
+                updateSummary(cart);
+            }
+        } catch (error) {
+            console.error(error);
+
+            messageBox.innerHTML = `
+                <span class="text-danger fw-bold">
+                    Chưa kết nối được chức năng kiểm tra mã giảm giá. Bạn cần thêm action ValidateCoupon trong AdminController.
+                </span>`;
+        }
+    }
+
+    async function loadAvailableCoupons() {
+        const list = document.getElementById('available-coupons-list');
+
+        if (!list) return;
+
+        try {
+            const response = await fetch('/Admin/AvailableCoupons');
+            const data = await response.json();
+
+            if (!response.ok || !data.success || !Array.isArray(data.coupons) || data.coupons.length === 0) {
+                list.innerHTML = `<div class="small text-muted">Hiện chưa có mã giảm giá khả dụng.</div>`;
+                return;
+            }
+
+            list.innerHTML = data.coupons.map(coupon => {
+                const statusClass = coupon.isUsable ? "usable" : "upcoming";
+                const startText = formatCouponDate(coupon.startDate);
+                const endText = formatCouponDate(coupon.endDate);
+                const safeCode = String(coupon.code || "").replace(/"/g, '&quot;');
+
+                return `
+                    <div class="available-coupon-card">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="available-coupon-code">${coupon.code}</div>
+                                <div class="available-coupon-discount">${coupon.discountText}</div>
+                            </div>
+
+                            <span class="available-coupon-status ${statusClass}">
+                                ${coupon.statusText}
+                            </span>
+                        </div>
+
+                        <div class="available-coupon-date mt-2">
+                            <div>Sử dụng từ: <strong>${startText}</strong></div>
+                            <div>Kết thúc: <strong>${endText}</strong></div>
+                        </div>
+
+                        <button type="button"
+                                class="available-coupon-use mt-2"
+                                onclick="useAvailableCoupon('${safeCode}')"
+                                ${coupon.isUsable ? "" : "disabled"}>
+                            Dùng mã
+                        </button>
+                    </div>`;
+            }).join('');
+        } catch (error) {
+            console.error(error);
+            list.innerHTML = `<div class="small text-danger fw-bold">Chưa tải được danh sách mã giảm giá.</div>`;
+        }
+    }
+
+    function useAvailableCoupon(code) {
+        document.getElementById('coupon-code').value = code;
+        applyCoupon();
+    }
+
+    function removeCoupon() {
+        appliedCouponCode = "";
+        currentDiscount = 0;
+
+        localStorage.removeItem(getCouponKey());
+
+        document.getElementById('coupon-code').value = "";
+        document.getElementById('coupon-message').innerHTML = `<span class="text-muted">Đã gỡ mã giảm giá.</span>`;
+
+        updateSummary(getCart());
+    }
+
+    async function checkout() {
+        let cartKey = getCartKey();
+        let cart = JSON.parse(localStorage.getItem(cartKey)) || [];
+
+        if (cart.length === 0) {
+            alert("Giỏ hàng của bạn đang trống!");
+            return;
+        }
+
+        if (USER_EMAIL === "Guest") {
+            alert("Vui lòng đăng nhập để đặt hàng!");
+            window.location.href = '/Account/Login';
+            return;
+        }
+
+        const payMethodElement = document.querySelector('input[name="payMethod"]:checked');
+        const method = payMethodElement ? payMethodElement.value : "COD";
+
+        try {
+            const response = await fetch('/Admin/PlaceOrder', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    cart: cart,
+                    paymentMethod: method,
+                    couponCode: appliedCouponCode
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                localStorage.removeItem(cartKey);
+                localStorage.removeItem(getCouponKey());
+
+                if (typeof window.updateCartCount === "function") {
+                    window.updateCartCount();
+                }
+
+                if (data.redirectUrl) {
+                    window.location.href = data.redirectUrl;
+                } else {
+                    window.location.href = '/Home/MyOrders';
+                }
+            } else {
+                alert(data.message || "Lỗi khi xử lý đơn hàng.");
+            }
+        } catch (error) {
+            console.error(error);
+            alert("Lỗi kết nối đến máy chủ.");
+        }
+    }
+
+    function removeItem(index) {
+        if (confirm("Xác nhận gỡ sản phẩm này khỏi giỏ hàng?")) {
+            let cart = getCart();
+
+            cart.splice(index, 1);
+            saveCart(cart);
+
+            if (cart.length === 0) {
+                removeCoupon();
+            }
+
+            loadCart();
+
+            if (typeof window.updateCartCount === "function") {
+                window.updateCartCount();
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        loadCart();
+        loadAvailableCoupons();
+    });
+</script>

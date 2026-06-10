@@ -1,0 +1,331 @@
+﻿@model ShopDongHo_Project.Models.Product
+
+@{
+    ViewData["Title"] = "Chỉnh sửa - " + Model.Name;
+}
+
+<div class="container mt-5 py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-9 col-lg-8">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-dark py-4 text-center">
+                    <h3 class="text-white mb-0 fw-bold text-uppercase" style="letter-spacing: 2px;">
+                        <i class="bi bi-pencil-square me-2 text-warning"></i>
+                        Cập nhật sản phẩm
+                    </h3>
+                </div>
+
+                <div class="card-body p-4 p-md-5 bg-white">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="form-floating mb-4">
+                                    <input asp-for="Name"
+                                           id="productName"
+                                           class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                           placeholder="Tên đồng hồ" />
+                                    <label asp-for="Name" class="px-0">
+                                        <i class="bi bi-tag me-1"></i>
+                                        Tên đồng hồ
+                                    </label>
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+
+                                <div class="form-floating mb-4">
+                                    <input asp-for="Price"
+                                           id="productPrice"
+                                           type="number"
+                                           class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                           placeholder="Giá tiền" />
+                                    <label asp-for="Price" class="px-0">
+                                        <i class="bi bi-currency-dollar me-1"></i>
+                                        Giá tiền (VNĐ)
+                                    </label>
+                                    <span asp-validation-for="Price" class="text-danger small"></span>
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label asp-for="Description" class="form-label fw-bold mb-0">
+                                            <i class="bi bi-card-text me-1"></i>
+                                            Mô tả chi tiết
+                                        </label>
+
+                                        <button type="button"
+                                                id="btnGenerateDescription"
+                                                class="btn btn-outline-warning btn-sm rounded-pill fw-bold"
+                                                onclick="generateProductDescription()">
+                                            <i class="bi bi-stars me-1"></i>
+                                            Tạo mô tả bằng AI
+                                        </button>
+                                    </div>
+
+                                    <textarea asp-for="Description"
+                                              id="productDescription"
+                                              class="form-control rounded-4 px-3"
+                                              rows="5"
+                                              placeholder="Nhập mô tả sản phẩm hoặc bấm Tạo mô tả bằng AI"></textarea>
+
+                                    <span asp-validation-for="Description" class="text-danger small"></span>
+                                    <small id="aiDescriptionNote" class="text-muted d-block mt-2"></small>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <input asp-for="Stock"
+                                                   id="productStock"
+                                                   type="number"
+                                                   min="0"
+                                                   class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                                   placeholder="Tồn kho" />
+                                            <label asp-for="Stock" class="px-0">
+                                                <i class="bi bi-boxes me-1"></i>
+                                                Tồn kho
+                                            </label>
+                                            <span asp-validation-for="Stock" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <input asp-for="SoldCount"
+                                                   type="number"
+                                                   min="0"
+                                                   class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                                   placeholder="Đã bán" />
+                                            <label asp-for="SoldCount" class="px-0">
+                                                <i class="bi bi-graph-up me-1"></i>
+                                                Đã bán
+                                            </label>
+                                            <span asp-validation-for="SoldCount" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input asp-for="Style"
+                                                   id="productStyle"
+                                                   class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                                   placeholder="Phong cách" />
+                                            <label asp-for="Style" class="px-0">
+                                                Phong cách
+                                            </label>
+                                            <span asp-validation-for="Style" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input asp-for="Material"
+                                                   id="productMaterial"
+                                                   class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                                   placeholder="Chất liệu" />
+                                            <label asp-for="Material" class="px-0">
+                                                Chất liệu
+                                            </label>
+                                            <span asp-validation-for="Material" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="form-floating">
+                                            <input asp-for="MachineType"
+                                                   id="productMachineType"
+                                                   class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                                   placeholder="Loại máy" />
+                                            <label asp-for="MachineType" class="px-0">
+                                                Loại máy
+                                            </label>
+                                            <span asp-validation-for="MachineType" class="text-danger small"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-floating mb-4">
+                                    <input asp-for="ImageUrl"
+                                           class="form-control border-0 border-bottom rounded-0 shadow-none px-0"
+                                           placeholder="Ảnh"
+                                           id="imageUrlInput" />
+                                    <label asp-for="ImageUrl" class="px-0">
+                                        <i class="bi bi-image me-1"></i>
+                                        Đường dẫn ảnh
+                                    </label>
+                                    <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4 text-center">
+                                <p class="small text-muted mb-2">Xem trước ảnh</p>
+
+                                <img id="imgPreview"
+                                     src="@Model.ImageUrl"
+                                     class="img-thumbnail rounded-3 shadow-sm"
+                                     style="width: 100%; height: 180px; object-fit: contain;"
+                                     onerror="this.src='https://via.placeholder.com/150?text=Lỗi+Ảnh'" />
+
+                                <div class="ai-tip mt-3 text-start">
+                                    <i class="bi bi-lightbulb text-warning me-1"></i>
+                                    <span>
+                                        Bạn có thể dùng AI để viết mô tả sản phẩm nhanh hơn.
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-gold btn-lg py-3 rounded-pill fw-bold shadow-sm">
+                                <i class="bi bi-save me-2"></i>
+                                LƯU THAY ĐỔI
+                            </button>
+
+                            <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill py-2">
+                                <i class="bi bi-arrow-left"></i>
+                                Hủy và quay lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus {
+        border-color: #b8860b !important;
+        box-shadow: 0 0 0 0.15rem rgba(184, 134, 11, 0.15) !important;
+    }
+
+    .form-floating > label {
+        color: #888;
+        transition: 0.2s;
+    }
+
+    .form-floating > .form-control:focus ~ label {
+        color: #b8860b;
+    }
+
+    #productDescription {
+        border: 1px solid #ddd;
+        min-height: 130px;
+        resize: vertical;
+    }
+
+        #productDescription:focus {
+            border-color: #b8860b !important;
+        }
+
+    .btn-gold {
+        background-color: #b8860b;
+        color: white;
+        border: none;
+        transition: 0.3s;
+    }
+
+        .btn-gold:hover {
+            background-color: #9a720a;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(184, 134, 11, 0.4) !important;
+        }
+
+    .card {
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important;
+    }
+
+    .ai-tip {
+        background: #fff8e1;
+        border: 1px solid rgba(184, 134, 11, 0.25);
+        color: #6b4d05;
+        border-radius: 14px;
+        padding: 12px;
+        font-size: 0.85rem;
+        line-height: 1.5;
+    }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        const imageUrlInput = document.getElementById('imageUrlInput');
+        const imgPreview = document.getElementById('imgPreview');
+
+        if (imageUrlInput && imgPreview) {
+            imageUrlInput.addEventListener('input', function () {
+                imgPreview.src = this.value;
+            });
+        }
+
+        async function generateProductDescription() {
+            const nameInput = document.getElementById("productName");
+            const priceInput = document.getElementById("productPrice");
+            const descriptionInput = document.getElementById("productDescription");
+            const styleInput = document.getElementById("productStyle");
+            const materialInput = document.getElementById("productMaterial");
+            const machineTypeInput = document.getElementById("productMachineType");
+            const note = document.getElementById("aiDescriptionNote");
+            const button = document.getElementById("btnGenerateDescription");
+
+            const name = nameInput.value.trim();
+            const price = Number(priceInput.value || 0);
+            const description = descriptionInput.value.trim();
+
+            if (!name) {
+                alert("Bạn cần nhập tên sản phẩm trước.");
+                nameInput.focus();
+                return;
+            }
+
+            button.disabled = true;
+            button.innerHTML = "<i class='bi bi-hourglass-split me-1'></i> Đang tạo...";
+            note.innerHTML = "<span class='text-warning fw-bold'>AI đang tạo mô tả sản phẩm...</span>";
+
+            try {
+                const response = await fetch("/Products/GenerateDescription", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        price: price,
+                        description: description,
+                        style: styleInput.value.trim(),
+                        material: materialInput.value.trim(),
+                        machineType: machineTypeInput.value.trim()
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    descriptionInput.value = data.description;
+                    note.innerHTML = "<span class='text-success fw-bold'>Đã tạo mô tả bằng AI.</span>";
+
+                    if (data.note) {
+                        note.innerHTML += "<br/><span class='text-muted'>" + data.note + "</span>";
+                    }
+                } else {
+                    note.innerHTML = "<span class='text-danger'>" + (data.message || "Không thể tạo mô tả.") + "</span>";
+                }
+            } catch (error) {
+                note.innerHTML = "<span class='text-danger'>Lỗi kết nối khi gọi AI.</span>";
+            } finally {
+                button.disabled = false;
+                button.innerHTML = "<i class='bi bi-stars me-1'></i> Tạo mô tả bằng AI";
+            }
+        }
+    </script>
+}

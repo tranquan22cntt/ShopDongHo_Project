@@ -1,0 +1,1299 @@
+﻿@using Microsoft.AspNetCore.Http
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Royal Timepieces</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <style>
+            :root {
+                --royal-gold: #b8860b;
+                --royal-dark: #1a1a1a;
+                --royal-light: #fcfcfc;
+                --sidebar-width: 260px;
+            }
+
+            html, body {
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                font-family: 'Montserrat', sans-serif;
+                background-color: var(--royal-light);
+            }
+
+            .wrapper {
+                display: flex;
+                align-items: stretch;
+                min-height: 100vh;
+            }
+
+            #sidebar {
+                min-width: var(--sidebar-width);
+                max-width: var(--sidebar-width);
+                background: var(--royal-dark);
+                color: #fff;
+                transition: all 0.3s;
+                z-index: 1001;
+                box-shadow: 4px 0 10px rgba(0,0,0,0.2);
+            }
+
+                #sidebar.active {
+                    margin-left: calc(-1 * var(--sidebar-width));
+                }
+
+                #sidebar .sidebar-header {
+                    padding: 30px 20px;
+                    background: #111;
+                    border-bottom: 1px solid #333;
+                    text-align: center;
+                }
+
+                    #sidebar .sidebar-header h5 {
+                        font-family: 'Playfair Display', serif;
+                        color: var(--royal-gold);
+                        letter-spacing: 2px;
+                        font-weight: 800;
+                        margin: 0;
+                    }
+
+                #sidebar ul.components {
+                    padding: 20px 0;
+                }
+
+                #sidebar ul li a {
+                    padding: 14px 25px;
+                    display: block;
+                    color: #d1d1d1;
+                    text-decoration: none;
+                    font-weight: 500;
+                    transition: 0.3s;
+                    border-left: 4px solid transparent;
+                    font-size: 0.96rem;
+                }
+
+                    #sidebar ul li a:hover,
+                    #sidebar ul li.active > a {
+                        color: var(--royal-gold);
+                        background: #252525;
+                        border-left: 4px solid var(--royal-gold);
+                    }
+
+                    #sidebar ul li a i {
+                        margin-right: 12px;
+                        font-size: 1.1rem;
+                        color: var(--royal-gold);
+                    }
+
+            .admin-menu-title {
+                padding: 10px 25px 6px;
+                color: #777;
+                font-size: 0.72rem;
+                font-weight: 800;
+                letter-spacing: 1.5px;
+                text-transform: uppercase;
+            }
+
+            #content {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                overflow-x: hidden;
+                min-height: 100vh;
+                background: var(--royal-light);
+            }
+
+            .navbar {
+                box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+                padding: 12px 0;
+                background: #fff !important;
+            }
+
+            .navbar-brand {
+                font-family: 'Playfair Display', serif;
+                color: var(--royal-gold) !important;
+                font-size: 1.5rem !important;
+                font-weight: 800 !important;
+            }
+
+            .auth-btn {
+                font-weight: 600;
+                color: var(--royal-gold);
+                border: 1.5px solid var(--royal-gold);
+                padding: 6px 20px;
+                border-radius: 4px;
+                text-decoration: none;
+                transition: 0.3s;
+                font-size: 0.85rem;
+                text-transform: uppercase;
+            }
+
+                .auth-btn:hover {
+                    background: var(--royal-gold);
+                    color: #fff !important;
+                    box-shadow: 0 4px 12px rgba(184, 134, 11, 0.3);
+                }
+
+            .btn-cart {
+                background: var(--royal-dark);
+                color: #fff !important;
+                border-radius: 4px;
+                padding: 8px 20px !important;
+                position: relative;
+            }
+
+            #cart-count {
+                background: var(--royal-gold);
+                color: white;
+                border-radius: 50%;
+                padding: 2px 6px;
+                font-size: 0.7rem;
+                position: absolute;
+                top: -5px;
+                right: -5px;
+            }
+
+            .theme-btn {
+                border-radius: 4px;
+                border: 1px solid #ddd;
+                background: #fff;
+                color: #333;
+            }
+
+                .theme-btn:hover {
+                    background: #f5f5f5;
+                    color: var(--royal-gold);
+                }
+
+            .theme-menu {
+                min-width: 250px;
+                padding: 6px;
+                background: #ffffff !important;
+                border: 1px solid rgba(184, 134, 11, 0.35) !important;
+                border-radius: 6px;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+            }
+
+                .theme-menu .dropdown-item {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    min-height: 38px;
+                    border-radius: 4px;
+                    color: #1f2529 !important;
+                    background: transparent !important;
+                    font-weight: 500;
+                    opacity: 1 !important;
+                }
+
+                    .theme-menu .dropdown-item i {
+                        width: 18px;
+                        color: #8a6508 !important;
+                    }
+
+                    .theme-menu .dropdown-item:hover,
+                    .theme-menu .dropdown-item:focus {
+                        color: #111 !important;
+                        background: #fff4d8 !important;
+                    }
+
+            body.theme-dark .theme-menu {
+                background: #ffffff !important;
+                color: #1f2529 !important;
+            }
+
+                body.theme-dark .theme-menu .dropdown-item {
+                    color: #1f2529 !important;
+                }
+
+            body.theme-gold .theme-menu {
+                background: #ffffff !important;
+            }
+
+            body.theme-light {
+                background-color: #fcfcfc;
+                color: #1a1a1a;
+            }
+
+            body.theme-dark {
+                background-color: #121212;
+                color: #f1f1f1;
+            }
+
+                body.theme-dark #content,
+                body.theme-dark main {
+                    background-color: #121212 !important;
+                    color: #f1f1f1 !important;
+                }
+
+                body.theme-dark .navbar,
+                body.theme-dark .card,
+                body.theme-dark .modal-content,
+                body.theme-dark .table,
+                body.theme-dark .dropdown-menu,
+                body.theme-dark .bg-white,
+                body.theme-dark .bg-light {
+                    background-color: #1f1f1f !important;
+                    color: #f1f1f1 !important;
+                }
+
+                body.theme-dark .text-dark {
+                    color: #f1f1f1 !important;
+                }
+
+                body.theme-dark .text-muted {
+                    color: #c7c7c7 !important;
+                }
+
+                body.theme-dark .form-control,
+                body.theme-dark .form-select {
+                    background-color: #2a2a2a !important;
+                    color: #fff !important;
+                    border-color: #555 !important;
+                }
+
+                body.theme-dark .table-light {
+                    background-color: #2a2a2a !important;
+                    color: #fff !important;
+                }
+
+                body.theme-dark .theme-btn {
+                    background: #2a2a2a;
+                    color: #fff;
+                    border-color: #555;
+                }
+
+            body.theme-gold {
+                background: linear-gradient(135deg, #fffaf0, #f8ead0);
+                color: #1a1a1a;
+            }
+
+                body.theme-gold #content,
+                body.theme-gold main {
+                    background: linear-gradient(135deg, #fffaf0, #f8ead0) !important;
+                }
+
+                body.theme-gold .navbar,
+                body.theme-gold .card,
+                body.theme-gold .bg-white,
+                body.theme-gold .bg-light {
+                    background-color: #fffdf7 !important;
+                    border-color: var(--royal-gold) !important;
+                }
+
+            main[role="main"] {
+                flex: 1 0 auto;
+                padding-bottom: 20px !important;
+                margin-bottom: 0 !important;
+            }
+
+                main[role="main"] > *:last-child {
+                    margin-bottom: 0 !important;
+                }
+
+            footer {
+                background: var(--royal-dark);
+                color: #888;
+                padding: 34px 0 38px;
+                margin-top: auto !important;
+                border-top: 3px solid var(--royal-gold);
+                width: 100%;
+                flex-shrink: 0;
+            }
+
+                footer .container {
+                    position: relative;
+                    z-index: 2;
+                }
+
+            .footer-link {
+                color: var(--royal-gold) !important;
+                text-decoration: none;
+            }
+
+                .footer-link:hover {
+                    color: #d6aa3b !important;
+                }
+
+            .product-section,
+            .products-section,
+            .home-products-section,
+            .product-list,
+            .products-wrapper {
+                margin-bottom: 0 !important;
+                padding-bottom: 20px !important;
+                min-height: auto !important;
+            }
+
+            /* ===== AI CHAT BUBBLE ===== */
+            #ai-chat-bubble {
+                position: fixed;
+                right: 25px;
+                bottom: 25px;
+                width: 68px;
+                height: 68px;
+                border-radius: 50%;
+                background: var(--royal-dark);
+                color: var(--royal-gold);
+                border: 3px solid var(--royal-gold);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                cursor: grab;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+                z-index: 9999;
+                transition: 0.25s;
+                touch-action: none;
+                user-select: none;
+            }
+
+                #ai-chat-bubble.dragging {
+                    cursor: grabbing;
+                    transition: none;
+                }
+
+                    #ai-chat-bubble.dragging:hover {
+                        transform: none;
+                    }
+
+                #ai-chat-bubble:hover {
+                    transform: scale(1.08);
+                    box-shadow: 0 14px 34px rgba(0,0,0,0.35);
+                }
+
+                #ai-chat-bubble i {
+                    font-size: 1.8rem;
+                }
+
+            #ai-chat-box {
+                position: fixed;
+                right: 25px;
+                bottom: 105px;
+                width: 360px;
+                height: 520px;
+                background: #fff;
+                border-radius: 20px;
+                box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+                overflow: hidden;
+                z-index: 9999;
+                border: 1px solid #e5e5e5;
+                display: none;
+                flex-direction: column;
+            }
+
+                #ai-chat-box.show {
+                    display: flex;
+                }
+
+            #ai-chat-header {
+                background: var(--royal-dark);
+                color: #fff;
+                padding: 16px 18px;
+                font-weight: 700;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+                #ai-chat-header i {
+                    color: var(--royal-gold);
+                }
+
+            .ai-chat-header-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .ai-chat-icon-btn,
+            #ai-chat-close {
+                background: transparent;
+                border: none;
+                color: #fff;
+                cursor: pointer;
+                line-height: 1;
+                padding: 2px 4px;
+            }
+
+            #ai-chat-close {
+                font-size: 1.4rem;
+            }
+
+            .ai-chat-icon-btn {
+                font-size: 1rem;
+            }
+
+                .ai-chat-icon-btn:hover,
+                #ai-chat-close:hover {
+                    color: var(--royal-gold);
+                }
+
+            #ai-chat-messages {
+                flex: 1;
+                height: auto;
+                overflow-y: auto;
+                padding: 16px;
+                background: #fafafa;
+            }
+
+            .ai-message {
+                max-width: 85%;
+                padding: 11px 14px;
+                border-radius: 16px;
+                margin-bottom: 12px;
+                font-size: 14px;
+                line-height: 1.5;
+                word-wrap: break-word;
+            }
+
+            .ai-quick-questions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin: 4px 0 12px;
+            }
+
+            .ai-quick-questions button {
+                border: 1px solid rgba(184, 134, 11, 0.35);
+                background: #fff9ea;
+                color: #6f4d03;
+                border-radius: 999px;
+                padding: 7px 10px;
+                font-size: 0.78rem;
+                font-weight: 700;
+            }
+
+                .ai-quick-questions button:hover {
+                    background: var(--royal-gold);
+                    color: #fff;
+                }
+
+                .ai-message.bot {
+                    background: #fff;
+                    border: 1px solid #eee;
+                    color: #222;
+                    border-bottom-left-radius: 5px;
+                }
+
+                .ai-message.user {
+                    background: var(--royal-gold);
+                    color: #fff;
+                    margin-left: auto;
+                    border-bottom-right-radius: 5px;
+                }
+
+            .ai-product-list {
+                margin-top: 12px;
+                display: grid;
+                gap: 10px;
+            }
+
+            .ai-product-card {
+                display: flex;
+                gap: 10px;
+                background: #fff;
+                border: 1px solid #eee;
+                border-radius: 14px;
+                padding: 9px;
+                text-decoration: none;
+                color: inherit;
+                transition: 0.2s;
+            }
+
+                .ai-product-card:hover {
+                    border-color: var(--royal-gold);
+                    transform: translateY(-2px);
+                    box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+                }
+
+                .ai-product-card img {
+                    width: 62px;
+                    height: 62px;
+                    object-fit: contain;
+                    background: #f8f9fa;
+                    border-radius: 10px;
+                    flex-shrink: 0;
+                }
+
+            .ai-product-info {
+                min-width: 0;
+            }
+
+            .ai-product-name {
+                font-weight: 800;
+                font-size: 0.85rem;
+                margin-bottom: 3px;
+                color: #222;
+            }
+
+            .ai-product-price {
+                color: #dc3545;
+                font-weight: 800;
+                font-size: 0.85rem;
+            }
+
+            .ai-product-meta {
+                color: #6b7280;
+                font-size: 0.75rem;
+                margin-top: 2px;
+            }
+
+            .ai-product-view {
+                margin-top: 5px;
+                color: var(--royal-gold);
+                font-size: 0.78rem;
+                font-weight: 800;
+            }
+
+            body.theme-dark .ai-product-card {
+                background: #2a2a2a !important;
+                border-color: #444 !important;
+            }
+
+            body.theme-dark .ai-product-name {
+                color: #fff !important;
+            }
+
+            #ai-chat-input-area {
+                display: flex;
+                border-top: 1px solid #eee;
+                background: #fff;
+            }
+
+            #ai-chat-input {
+                flex: 1;
+                border: none;
+                padding: 15px;
+                outline: none;
+                font-size: 14px;
+            }
+
+            #ai-chat-input-area button {
+                width: 58px;
+                border: none;
+                background: var(--royal-gold);
+                color: #fff;
+                font-size: 18px;
+            }
+
+                #ai-chat-input-area button:hover {
+                    background: #9a7009;
+                }
+
+                #ai-chat-input-area button:disabled {
+                    cursor: not-allowed;
+                    opacity: 0.65;
+                }
+
+            body.theme-dark #ai-chat-box,
+            body.theme-dark #ai-chat-input-area,
+            body.theme-dark .ai-message.bot {
+                background: #1f1f1f !important;
+                color: #f1f1f1 !important;
+                border-color: #444 !important;
+            }
+
+            body.theme-dark #ai-chat-messages {
+                background: #151515 !important;
+            }
+
+            body.theme-dark #ai-chat-input {
+                background: #1f1f1f !important;
+                color: #fff !important;
+            }
+
+            body.theme-dark .ai-quick-questions button {
+                background: #2a2a2a;
+                border-color: #5b4512;
+                color: #f1d28a;
+            }
+
+            @@media (max-width: 768px) {
+                #sidebar {
+                    margin-left: calc(-1 * var(--sidebar-width));
+                }
+
+                    #sidebar.active {
+                        margin-left: 0;
+                    }
+
+                .user-info {
+                    display: none !important;
+                }
+            }
+
+            @@media (max-width: 576px) {
+                #ai-chat-bubble {
+                    right: 16px;
+                    bottom: 16px;
+                    width: 60px;
+                    height: 60px;
+                }
+
+                #ai-chat-box {
+                    right: 12px;
+                    bottom: 90px;
+                    width: calc(100vw - 24px);
+                    height: 70vh;
+                }
+
+                footer {
+                    padding: 28px 0 34px;
+                    min-height: auto;
+                }
+            }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        @* --- SIDEBAR CHO ADMIN --- *@
+        @if (Context.Session.GetString("UserRole") == "Admin")
+        {
+            var currentController = ViewContext.RouteData.Values["Controller"]?.ToString();
+            var currentAction = ViewContext.RouteData.Values["Action"]?.ToString();
+
+            <nav id="sidebar">
+                <div class="sidebar-header">
+                    <h5>ROYAL ADMIN</h5>
+                </div>
+
+                <ul class="list-unstyled components">
+                    <li class="admin-menu-title">Quản trị chính</li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Index" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Index">
+                            <i class="bi bi-speedometer2"></i> Tổng quan
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Products" ? "active" : "")">
+                        <a asp-controller="Products" asp-action="Index">
+                            <i class="bi bi-box-seam"></i> Sản phẩm
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Inventory" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Inventory">
+                            <i class="bi bi-boxes"></i> Tồn kho
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Customers" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Customers">
+                            <i class="bi bi-people"></i> Khách hàng
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && (currentAction == "Orders" || currentAction == "OrderDetails") ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Orders">
+                            <i class="bi bi-cart-check"></i> Đơn hàng
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Revenue" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Revenue">
+                            <i class="bi bi-graph-up"></i> Doanh thu
+                        </a>
+                    </li>
+
+                    <li class="admin-menu-title mt-3">Công cụ mở rộng</li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Coupons" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Coupons">
+                            <i class="bi bi-ticket-perforated"></i> Mã giảm giá
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "Reviews" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="Reviews">
+                            <i class="bi bi-star-half"></i> Đánh giá
+                        </a>
+                    </li>
+
+                    <li class="@(currentController == "Admin" && currentAction == "AiAnalysis" ? "active" : "")">
+                        <a asp-controller="Admin" asp-action="AiAnalysis">
+                            <i class="bi bi-robot"></i> AI phân tích
+                        </a>
+                    </li>
+
+                    <li class="mt-4 pt-4 border-top border-secondary">
+                        <a asp-controller="Home" asp-action="Index">
+                            <i class="bi bi-arrow-left-circle"></i> Xem cửa hàng
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+
+        <div id="content">
+            <header>
+                <nav class="navbar navbar-expand-lg navbar-light">
+                    <div class="container-fluid px-4">
+                        @if (Context.Session.GetString("UserRole") == "Admin")
+                        {
+                            <button type="button" id="sidebarCollapse" class="btn btn-outline-dark me-3">
+                                <i class="bi bi-list"></i>
+                            </button>
+                        }
+
+                        <a class="navbar-brand" asp-controller="Home" asp-action="Index">Royal Timepieces</a>
+
+                        <div class="ms-auto d-flex align-items-center">
+                            @if (Context.Session.GetString("UserName") != null)
+                            {
+                                <div class="user-info me-3">
+                                    <span class="text-muted small">Xin chào,</span>
+                                    <span class="fw-bold text-dark">@Context.Session.GetString("UserName")</span>
+                                </div>
+
+                                <a asp-controller="Account" asp-action="Profile" class="btn btn-sm text-dark me-2 d-none d-sm-inline-block">
+                                    <i class="bi bi-person-circle"></i> Tài khoản
+                                </a>
+
+                                <a asp-controller="Home" asp-action="MyOrders" class="btn btn-sm text-dark me-2 d-none d-sm-inline-block">
+                                    <i class="bi bi-clock-history"></i> Lịch sử
+                                </a>
+
+                                <a asp-controller="Account" asp-action="Logout" class="btn btn-sm text-danger me-3">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <div class="d-none d-sm-block">
+                                    <a asp-controller="Account" asp-action="Login" class="auth-btn me-2">Đăng nhập</a>
+                                    <a asp-controller="Account" asp-action="Register" class="auth-btn me-3">Đăng ký</a>
+                                </div>
+                            }
+
+                            <div class="dropdown me-2">
+                                <button class="btn btn-sm theme-btn dropdown-toggle"
+                                        type="button"
+                                        data-bs-toggle="dropdown"
+                                        title="Đổi nền web">
+                                    <i class="bi bi-palette"></i>
+                                </button>
+
+                                <ul class="dropdown-menu dropdown-menu-end theme-menu">
+                                    <li>
+                                        <button class="dropdown-item" type="button" onclick="setTheme('light')">
+                                            <i class="bi bi-brightness-high me-2"></i> Nền sáng
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button class="dropdown-item" type="button" onclick="setTheme('dark')">
+                                            <i class="bi bi-moon-stars me-2"></i> Nền tối
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button class="dropdown-item" type="button" onclick="setTheme('gold')">
+                                            <i class="bi bi-stars me-2"></i> Nền vàng hoàng gia
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <a asp-controller="Home" asp-action="Cart" class="btn btn-cart">
+                                <i class="bi bi-bag-gold me-1"></i>
+                                <span class="d-none d-md-inline">Giỏ hàng</span>
+                                <span id="cart-count">0</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
+            </header>
+
+            <main role="main" class="container-fluid px-4 pt-4">
+                @RenderBody()
+            </main>
+
+            <footer class="text-center">
+                <div class="container">
+                    <div class="mb-2 fw-bold text-white" style="letter-spacing: 3px; font-family: 'Playfair Display';">
+                        ROYAL TIMEPIECES
+                    </div>
+                    <div class="small">
+                        &copy; 2026 - Tinh hoa thời gian trên cổ tay bạn.
+                        <br />
+                        <a asp-controller="Home" asp-action="Privacy" class="footer-link">Chính sách bảo mật</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <div id="ai-chat-bubble" onclick="toggleAiChat()" title="Tư vấn AI">
+        <i class="bi bi-robot"></i>
+    </div>
+
+    <div id="ai-chat-box">
+        <div id="ai-chat-header">
+            <div>
+                <i class="bi bi-robot me-2"></i>
+                Tư vấn AI
+            </div>
+
+            <div class="ai-chat-header-actions">
+                <button type="button"
+                        class="ai-chat-icon-btn"
+                        onclick="clearAiChatHistory()"
+                        title="Xóa lịch sử chat">
+                    <i class="bi bi-trash"></i>
+                </button>
+
+                <button type="button" id="ai-chat-close" onclick="toggleAiChat()">
+                    ×
+                </button>
+            </div>
+        </div>
+
+        <div id="ai-chat-messages">
+            <div class="ai-message bot">
+                Xin chào! Tôi là Royal AI. Bạn cần tư vấn đồng hồ theo giá, phong cách hay thương hiệu nào?
+            </div>
+            <div class="ai-quick-questions">
+                <button type="button" onclick="askAiQuickQuestion('Gợi ý đồng hồ dưới 5 triệu')">Dưới 5 triệu</button>
+                <button type="button" onclick="askAiQuickQuestion('Đồng hồ sang trọng bán chạy')">Sang trọng</button>
+                <button type="button" onclick="askAiQuickQuestion('Đồng hồ thể thao trẻ trung')">Thể thao</button>
+            </div>
+        </div>
+
+        <div id="ai-chat-input-area">
+            <input type="text"
+                   id="ai-chat-input"
+                   placeholder="Nhập câu hỏi..."
+                   onkeydown="handleAiEnter(event)" />
+
+            <button type="button" id="ai-chat-send" onclick="sendAiMessage()" title="Gửi câu hỏi">
+                <i class="bi bi-send"></i>
+            </button>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+        $('#sidebarCollapse').on('click', function () {
+        $('#sidebar').toggleClass('active');
+        });
+
+        window.updateCartCount = function () {
+        const userEmail = '@Context.Session.GetString("UserEmail")';
+        const countElement = document.getElementById('cart-count');
+
+        if (!countElement) return;
+
+        if (userEmail) {
+        const cartKey = 'royalCart_' + userEmail.replace(/[^a-zA-Z0-9]/g, '_');
+        const cart = JSON.parse(localStorage.getItem(cartKey)) || [];
+
+        const totalQty = cart.reduce((sum, item) => {
+        return sum + (item.quantity || item.Quantity || 1);
+        }, 0);
+
+        countElement.innerText = totalQty;
+        } else {
+        countElement.innerText = 0;
+        }
+        };
+
+        window.setTheme = function (theme) {
+        localStorage.setItem('royalTheme', theme);
+        applyTheme(theme);
+        };
+
+        function applyTheme(theme) {
+        document.body.classList.remove('theme-light', 'theme-dark', 'theme-gold');
+
+        if (theme === 'dark') {
+        document.body.classList.add('theme-dark');
+        } else if (theme === 'gold') {
+        document.body.classList.add('theme-gold');
+        } else {
+        document.body.classList.add('theme-light');
+        }
+        }
+
+        const savedTheme = localStorage.getItem('royalTheme') || 'light';
+        applyTheme(savedTheme);
+
+        window.updateCartCount();
+        loadAiChatHistory();
+        initAiChatBubbleDrag();
+        });
+
+        function getAiChatKey() {
+        const userEmail = '@Context.Session.GetString("UserEmail")';
+        return userEmail ? 'royalAiChat_' + userEmail.replace(/[^a-zA-Z0-9]/g, '_') : 'royalAiChat_guest';
+        }
+
+        function saveAiChatHistory() {
+        const messages = document.querySelectorAll("#ai-chat-messages .ai-message");
+        const data = [];
+
+        messages.forEach(msg => {
+        data.push({
+        type: msg.classList.contains("user") ? "user" : "bot",
+        html: msg.innerHTML
+        });
+        });
+
+        localStorage.setItem(getAiChatKey(), JSON.stringify(data));
+        }
+
+        function loadAiChatHistory() {
+        const messagesBox = document.getElementById("ai-chat-messages");
+        const saved = localStorage.getItem(getAiChatKey());
+
+        if (!messagesBox || !saved) return;
+
+        try {
+        const data = JSON.parse(saved);
+        if (!data || data.length === 0) return;
+
+        messagesBox.innerHTML = "";
+
+        data.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "ai-message " + item.type;
+        div.innerHTML = item.html;
+        messagesBox.appendChild(div);
+        });
+
+        messagesBox.scrollTop = messagesBox.scrollHeight;
+        } catch {
+        localStorage.removeItem(getAiChatKey());
+        }
+        }
+
+        function clearAiChatHistory() {
+        localStorage.removeItem(getAiChatKey());
+
+        const messagesBox = document.getElementById("ai-chat-messages");
+        if (!messagesBox) return;
+
+        messagesBox.innerHTML = `
+        <div class="ai-message bot">
+        Xin chào! Tôi là Royal AI. Bạn cần tư vấn đồng hồ theo giá, phong cách hay thương hiệu nào?
+        </div>
+        <div class="ai-quick-questions">
+        <button type="button" onclick="askAiQuickQuestion('Gợi ý đồng hồ dưới 5 triệu')">Dưới 5 triệu</button>
+        <button type="button" onclick="askAiQuickQuestion('Đồng hồ sang trọng bán chạy')">Sang trọng</button>
+        <button type="button" onclick="askAiQuickQuestion('Đồng hồ thể thao trẻ trung')">Thể thao</button>
+        </div>
+        `;
+
+        saveAiChatHistory();
+        }
+
+        function toggleAiChat() {
+        if (window.aiChatBubbleWasDragged) {
+        window.aiChatBubbleWasDragged = false;
+        return;
+        }
+
+        const bubble = document.getElementById("ai-chat-bubble");
+        const box = document.getElementById("ai-chat-box");
+
+        if (box.classList.contains("show")) {
+        box.classList.remove("show");
+        bubble.style.display = "flex";
+        } else {
+        positionAiChatBoxNearBubble();
+        box.classList.add("show");
+        bubble.style.display = "none";
+        }
+        }
+
+        function positionAiChatBoxNearBubble() {
+        const bubble = document.getElementById("ai-chat-bubble");
+        const box = document.getElementById("ai-chat-box");
+
+        if (!bubble || !box) return;
+
+        const bubbleRect = bubble.getBoundingClientRect();
+        const boxWidth = window.innerWidth <= 576 ? window.innerWidth - 24 : 360;
+        const boxHeight = window.innerWidth <= 576 ? Math.round(window.innerHeight * 0.7) : 520;
+        const margin = 12;
+        const gap = 16;
+        let left = bubbleRect.left + bubbleRect.width - boxWidth;
+        let top = bubbleRect.top - boxHeight - gap;
+
+        if (top < margin) {
+        top = bubbleRect.bottom + gap;
+        }
+
+        left = Math.min(Math.max(left, margin), window.innerWidth - boxWidth - margin);
+        top = Math.min(Math.max(top, margin), window.innerHeight - boxHeight - margin);
+
+        box.style.left = left + "px";
+        box.style.top = top + "px";
+        box.style.right = "auto";
+        box.style.bottom = "auto";
+        box.style.width = boxWidth + "px";
+        box.style.height = boxHeight + "px";
+        }
+
+        function initAiChatBubbleDrag() {
+        const bubble = document.getElementById("ai-chat-bubble");
+        if (!bubble) return;
+
+        const savedPosition = localStorage.getItem("royalAiChatBubblePosition");
+
+        if (savedPosition) {
+        try {
+        const position = JSON.parse(savedPosition);
+        setAiBubblePosition(position.left, position.top);
+        } catch {
+        localStorage.removeItem("royalAiChatBubblePosition");
+        }
+        }
+
+        let isDragging = false;
+        let startX = 0;
+        let startY = 0;
+        let startLeft = 0;
+        let startTop = 0;
+        let moved = false;
+
+        bubble.addEventListener("pointerdown", function (event) {
+        if (event.button !== undefined && event.button !== 0) return;
+
+        const rect = bubble.getBoundingClientRect();
+
+        isDragging = true;
+        moved = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        startLeft = rect.left;
+        startTop = rect.top;
+
+        bubble.classList.add("dragging");
+        bubble.setPointerCapture(event.pointerId);
+        });
+
+        bubble.addEventListener("pointermove", function (event) {
+        if (!isDragging) return;
+
+        const deltaX = event.clientX - startX;
+        const deltaY = event.clientY - startY;
+
+        if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) {
+        moved = true;
+        }
+
+        setAiBubblePosition(startLeft + deltaX, startTop + deltaY);
+        });
+
+        bubble.addEventListener("pointerup", function (event) {
+        if (!isDragging) return;
+
+        isDragging = false;
+        bubble.classList.remove("dragging");
+
+        const rect = bubble.getBoundingClientRect();
+        localStorage.setItem("royalAiChatBubblePosition", JSON.stringify({
+        left: rect.left,
+        top: rect.top
+        }));
+
+        if (moved) {
+        window.aiChatBubbleWasDragged = true;
+        setTimeout(function () {
+        window.aiChatBubbleWasDragged = false;
+        }, 50);
+        }
+
+        try {
+        bubble.releasePointerCapture(event.pointerId);
+        } catch { }
+        });
+
+        window.addEventListener("resize", function () {
+        const rect = bubble.getBoundingClientRect();
+        setAiBubblePosition(rect.left, rect.top);
+        const updatedRect = bubble.getBoundingClientRect();
+        localStorage.setItem("royalAiChatBubblePosition", JSON.stringify({
+        left: updatedRect.left,
+        top: updatedRect.top
+        }));
+        });
+        }
+
+        function setAiBubblePosition(left, top) {
+        const bubble = document.getElementById("ai-chat-bubble");
+        if (!bubble) return;
+
+        const margin = 12;
+        const width = bubble.offsetWidth || 68;
+        const height = bubble.offsetHeight || 68;
+        const maxLeft = window.innerWidth - width - margin;
+        const maxTop = window.innerHeight - height - margin;
+        const safeLeft = Math.min(Math.max(left, margin), Math.max(margin, maxLeft));
+        const safeTop = Math.min(Math.max(top, margin), Math.max(margin, maxTop));
+
+        bubble.style.left = safeLeft + "px";
+        bubble.style.top = safeTop + "px";
+        bubble.style.right = "auto";
+        bubble.style.bottom = "auto";
+        }
+
+        function handleAiEnter(event) {
+        if (event.key === "Enter") {
+        event.preventDefault();
+        sendAiMessage();
+        }
+        }
+
+        function askAiQuickQuestion(message) {
+        const input = document.getElementById("ai-chat-input");
+        input.value = message;
+        sendAiMessage();
+        }
+
+        async function sendAiMessage() {
+        const input = document.getElementById("ai-chat-input");
+        const sendButton = document.getElementById("ai-chat-send");
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        addAiMessage(message, "user");
+        input.value = "";
+        input.disabled = true;
+        sendButton.disabled = true;
+        addAiMessage("Royal AI đang tìm mẫu phù hợp cho bạn...", "bot", true);
+
+        try {
+        const response = await fetch("/AiChat/Ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: message })
+        });
+
+        const data = await response.json();
+
+        removeTypingMessage();
+
+        if (data.success) {
+        addAiMessage(
+        data.reply || "Tôi đã tìm thấy một số sản phẩm phù hợp.",
+        "bot",
+        false,
+        data.products || []
+        );
+        } else {
+        addAiMessage(data.reply || "Xin lỗi, tôi chưa thể trả lời lúc này.", "bot");
+        }
+        } catch (error) {
+        removeTypingMessage();
+        addAiMessage("Royal AI đang gặp lỗi kết nối. Bạn thử lại sau ít phút nhé.", "bot");
+        console.log(error);
+        } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        input.focus();
+        }
+        }
+
+        function addAiMessage(text, type, typing = false, products = []) {
+        const messages = document.getElementById("ai-chat-messages");
+        const div = document.createElement("div");
+
+        div.className = "ai-message " + type;
+
+        if (typing) {
+        div.setAttribute("id", "ai-typing-message");
+        }
+
+        div.innerHTML = escapeAiHtml(text).replace(/\n/g, "<br/>");
+
+        if (products && products.length > 0) {
+        const productList = document.createElement("div");
+        productList.className = "ai-product-list";
+
+        products.forEach(p => {
+        const card = document.createElement("a");
+        card.className = "ai-product-card";
+        card.href = "/Products/Details/" + p.id;
+
+        card.innerHTML = `
+        <img src="${p.imageUrl || '/images/no-image.png'}" alt="${escapeAiHtml(p.name)}">
+        <div class="ai-product-info">
+        <div class="ai-product-name">${escapeAiHtml(p.name)}</div>
+        <div class="ai-product-price">${Number(p.price).toLocaleString("vi-VN")} VNĐ</div>
+        <div class="ai-product-meta">
+        Còn ${p.stock} sp • Đã bán ${p.soldCount}
+        </div>
+        <div class="ai-product-view">
+        Xem chi tiết
+        </div>
+        </div>
+        `;
+
+        productList.appendChild(card);
+        });
+
+        div.appendChild(productList);
+        }
+
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+
+        if (!typing) {
+        saveAiChatHistory();
+        }
+        }
+
+        function escapeAiHtml(text) {
+        if (!text) return "";
+
+        return text
+        .toString()
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+        }
+
+        function removeTypingMessage() {
+        const typing = document.getElementById("ai-typing-message");
+        if (typing) typing.remove();
+        }
+    </script>
+
+    @* --- MÃ NHÚNG TAWK.TO (CHAT CHĂM SÓC KHÁCH HÀNG) --- *@
+    <script type="text/javascript">
+        var Tawk_API = Tawk_API || {}, Tawk_LoadStart = new Date();
+
+        (function () {
+        var s1 = document.createElement("script");
+        var s0 = document.getElementsByTagName("script")[0];
+
+        s1.async = true;
+        s1.src = 'https://embed.tawk.to/67c3ca16f39369527e029469/1il9it41p';
+        s1.charset = 'UTF-8';
+        s1.setAttribute('crossorigin', '*');
+
+        s0.parentNode.insertBefore(s1, s0);
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

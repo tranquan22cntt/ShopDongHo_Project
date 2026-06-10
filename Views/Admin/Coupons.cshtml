@@ -1,0 +1,588 @@
+﻿@model IEnumerable<object>
+
+@{
+    ViewData["Title"] = "Mã giảm giá";
+
+    var coupons = Model ?? Enumerable.Empty<object>();
+
+    int totalCoupons = ViewBag.TotalCoupons ?? 0;
+    int activeCoupons = ViewBag.ActiveCoupons ?? 0;
+    int inactiveCoupons = ViewBag.InactiveCoupons ?? 0;
+
+    object? GetValue(object item, string propertyName)
+    {
+        if (item == null) return null;
+
+        var prop = item.GetType().GetProperty(propertyName);
+        return prop?.GetValue(item);
+    }
+
+    string GetText(object item, string propertyName, string defaultText = "Đang cập nhật")
+    {
+        var value = GetValue(item, propertyName);
+        return value == null ? defaultText : value.ToString() ?? defaultText;
+    }
+
+    bool GetBool(object item, string propertyName)
+    {
+        var value = GetValue(item, propertyName);
+        return value is bool b && b;
+    }
+
+    string FormatDate(object item, string propertyName)
+    {
+        var value = GetValue(item, propertyName);
+
+        if (value is DateTime dt)
+        {
+            return dt.ToString("dd/MM/yyyy");
+        }
+
+        return "Không giới hạn";
+    }
+}
+
+<div class="admin-page">
+    <div class="page-hero mb-4">
+        <div>
+            <p class="page-subtitle mb-2">
+                <i class="bi bi-ticket-perforated me-2"></i>
+                COUPON MANAGEMENT
+            </p>
+            <h2 class="page-title mb-2">Quản lý mã giảm giá</h2>
+            <p class="page-desc mb-0">
+                Theo dõi các mã khuyến mãi, trạng thái hoạt động và thời hạn sử dụng.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="coupon-stat dark">
+                <span>Tổng mã</span>
+                <h3>@totalCoupons</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="coupon-stat green">
+                <span>Đang hoạt động</span>
+                <h3>@activeCoupons</h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="coupon-stat red">
+                <span>Tạm tắt</span>
+                <h3>@inactiveCoupons</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card ai-coupon-panel mb-4" id="aiCouponPanel">
+        <div class="admin-card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-magic me-2"></i>
+                    AI tạo mã giảm giá
+                </h5>
+                <p class="text-muted mb-0 small">
+                    Chọn mục tiêu khuyến mãi, AI sẽ gợi ý mã, mức giảm và thời gian sử dụng.
+                </p>
+            </div>
+
+            <button class="btn btn-outline-dark rounded-pill px-4" type="button" onclick="resetCouponAiForm()">
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Làm mới
+            </button>
+        </div>
+
+        <div class="p-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label class="form-label fw-bold">Mục tiêu khuyến mãi</label>
+                    <select id="couponCampaignType" class="form-select shadow-none">
+                        <option value="flash-sale">Tăng đơn nhanh</option>
+                        <option value="new-customer">Khách hàng mới</option>
+                        <option value="vip">Khách VIP / khách thân thiết</option>
+                        <option value="weekend">Khuyến mãi cuối tuần</option>
+                        <option value="clear-stock">Xả tồn kho</option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3">
+                    <label class="form-label fw-bold">Số ngày chạy</label>
+                    <input id="couponDurationDays"
+                           type="number"
+                           min="1"
+                           max="60"
+                           value="7"
+                           class="form-control shadow-none" />
+                </div>
+
+                <div class="col-lg-5">
+                    <label class="form-label fw-bold">Ghi chú cho AI</label>
+                    <input id="couponAiNote"
+                           type="text"
+                           class="form-control shadow-none"
+                           placeholder="Ví dụ: ưu tiên đồng hồ cao cấp, giảm nhẹ thôi..." />
+                </div>
+            </div>
+
+            <div class="mt-3 d-flex flex-wrap gap-2">
+                <button id="generateCouponBtn"
+                        class="btn btn-dark rounded-pill px-4 fw-bold"
+                        type="button"
+                        onclick="generateCouponByAi()">
+                    <i class="bi bi-stars me-1"></i>
+                    AI tạo mã
+                </button>
+
+                <span id="couponAiMessage" class="small fw-bold align-self-center"></span>
+            </div>
+
+            <div id="couponAiResult" class="coupon-ai-result mt-4 d-none">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Mã giảm giá</label>
+                        <input id="aiCouponCode" type="text" class="form-control shadow-none fw-bold text-uppercase" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Giảm phần trăm (%)</label>
+                        <input id="aiDiscountPercent" type="number" min="0" max="90" class="form-control shadow-none" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Giảm tiền mặt (VNĐ)</label>
+                        <input id="aiDiscountAmount" type="number" min="0" step="10000" class="form-control shadow-none" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Ngày bắt đầu</label>
+                        <input id="aiStartDate" type="date" class="form-control shadow-none" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Ngày kết thúc</label>
+                        <input id="aiEndDate" type="date" class="form-control shadow-none" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Trạng thái</label>
+                        <select id="aiCouponActive" class="form-select shadow-none">
+                            <option value="true">Bật ngay</option>
+                            <option value="false">Tạm tắt</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="coupon-ai-reason mt-3">
+                    <i class="bi bi-lightbulb me-1"></i>
+                    <span id="aiCouponReason">AI sẽ giải thích lý do gợi ý tại đây.</span>
+                </div>
+
+                <div class="mt-3">
+                    <button id="saveCouponBtn"
+                            class="btn btn-warning rounded-pill px-4 fw-bold"
+                            type="button"
+                            onclick="saveAiCoupon()">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Lưu mã giảm giá
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bi bi-ticket-detailed me-2"></i>
+                    Danh sách mã giảm giá
+                </h5>
+                <p class="text-muted mb-0 small">
+                    Có thể mở rộng thêm chức năng tạo, sửa, xóa mã sau.
+                </p>
+            </div>
+
+            <button class="btn btn-dark rounded-pill px-4" type="button" onclick="scrollToCouponAi()">
+                <i class="bi bi-plus-circle me-1"></i>
+                Thêm mã
+            </button>
+        </div>
+
+        @if (!coupons.Any())
+        {
+            <div class="empty-box">
+                <i class="bi bi-ticket-perforated"></i>
+                <p>Chưa có mã giảm giá nào.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Giá trị</th>
+                            <th>Ngày bắt đầu</th>
+                            <th>Ngày kết thúc</th>
+                            <th class="text-center">Trạng thái</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in coupons)
+                        {
+                            string code = GetText(item, "Code", "N/A");
+                            bool isActive = GetBool(item, "IsActive");
+
+                            string discount = GetText(item, "DiscountPercent", "");
+
+                            if (!string.IsNullOrWhiteSpace(discount))
+                            {
+                                discount += "%";
+                            }
+                            else
+                            {
+                                discount = GetText(item, "DiscountAmount", "");
+                                if (!string.IsNullOrWhiteSpace(discount))
+                                {
+                                    discount += " VNĐ";
+                                }
+                                else
+                                {
+                                    discount = GetText(item, "Value", "Đang cập nhật");
+                                }
+                            }
+
+                            <tr>
+                                <td>
+                                    <span class="coupon-code">@code</span>
+                                </td>
+
+                                <td class="fw-bold text-danger">
+                                    @discount
+                                </td>
+
+                                <td>
+                                    @FormatDate(item, "StartDate")
+                                </td>
+
+                                <td>
+                                    @FormatDate(item, "EndDate")
+                                </td>
+
+                                <td class="text-center">
+                                    @if (isActive)
+                                    {
+                                        <span class="status-pill status-success">Đang chạy</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill status-secondary">Tạm tắt</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .admin-page {
+        padding-bottom: 30px;
+    }
+
+    .page-hero {
+        background: linear-gradient(135deg, #1a1a1a, #2c2c2c);
+        color: white;
+        border-radius: 24px;
+        padding: 28px 30px;
+        box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+    }
+
+    .page-subtitle {
+        color: #d6aa3b;
+        font-weight: 800;
+        letter-spacing: 2px;
+        font-size: 0.78rem;
+    }
+
+    .page-title {
+        font-weight: 900;
+        font-size: 2rem;
+    }
+
+    .page-desc {
+        color: rgba(255,255,255,0.75);
+    }
+
+    .coupon-stat {
+        color: white;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 0 14px 32px rgba(0,0,0,0.12);
+    }
+
+        .coupon-stat span {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            font-weight: 800;
+            opacity: 0.88;
+        }
+
+        .coupon-stat h3 {
+            font-size: 2.4rem;
+            font-weight: 900;
+            margin: 10px 0 0;
+        }
+
+        .coupon-stat.dark {
+            background: linear-gradient(135deg, #111827, #1f2937);
+        }
+
+        .coupon-stat.green {
+            background: linear-gradient(135deg, #16a34a, #166534);
+        }
+
+        .coupon-stat.red {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+        }
+
+    .admin-card {
+        background: white;
+        border-radius: 24px;
+        border: 1px solid #eee;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .admin-card-header {
+        padding: 22px 24px;
+        border-bottom: 1px solid #eee;
+    }
+
+        .admin-card-header h5 {
+            font-weight: 800;
+        }
+
+    .ai-coupon-panel .form-label {
+        color: #374151;
+        font-size: 0.86rem;
+    }
+
+    .ai-coupon-panel .form-control,
+    .ai-coupon-panel .form-select {
+        border-radius: 14px;
+        border-color: #e5e7eb;
+        min-height: 46px;
+        font-weight: 600;
+    }
+
+    .coupon-ai-result {
+        background: #fffbeb;
+        border: 1px solid rgba(184, 134, 11, 0.24);
+        border-radius: 18px;
+        padding: 18px;
+    }
+
+    .coupon-ai-reason {
+        background: white;
+        border: 1px solid #f3e3b1;
+        border-radius: 14px;
+        color: #7c5a06;
+        font-size: 0.9rem;
+        font-weight: 700;
+        padding: 12px 14px;
+    }
+
+    .admin-table th {
+        color: #6b7280;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        padding: 14px 18px;
+    }
+
+    .admin-table td {
+        padding: 16px 18px;
+    }
+
+    .coupon-code {
+        display: inline-block;
+        background: #1a1a1a;
+        color: #d6aa3b;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-weight: 900;
+        letter-spacing: 1px;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 100px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .status-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-secondary {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .empty-box {
+        padding: 60px 20px;
+        text-align: center;
+        color: #6b7280;
+    }
+
+        .empty-box i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+        }
+</style>
+
+<script>
+    function setCouponAiMessage(text, type) {
+        const message = document.getElementById('couponAiMessage');
+
+        if (!message) return;
+
+        message.className = 'small fw-bold align-self-center';
+
+        if (type === 'success') {
+            message.classList.add('text-success');
+        } else if (type === 'error') {
+            message.classList.add('text-danger');
+        } else {
+            message.classList.add('text-muted');
+        }
+
+        message.innerText = text || '';
+    }
+
+    function scrollToCouponAi() {
+        document.getElementById('aiCouponPanel')?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+    }
+
+    function resetCouponAiForm() {
+        document.getElementById('couponCampaignType').value = 'flash-sale';
+        document.getElementById('couponDurationDays').value = 7;
+        document.getElementById('couponAiNote').value = '';
+        document.getElementById('couponAiResult').classList.add('d-none');
+        setCouponAiMessage('', '');
+    }
+
+    function fillCouponPreview(coupon) {
+        document.getElementById('aiCouponCode').value = coupon.code || '';
+        document.getElementById('aiDiscountPercent').value = coupon.discountPercent || 0;
+        document.getElementById('aiDiscountAmount').value = coupon.discountAmount || 0;
+        document.getElementById('aiStartDate').value = coupon.startDate || '';
+        document.getElementById('aiEndDate').value = coupon.endDate || '';
+        document.getElementById('aiCouponActive').value = 'true';
+        document.getElementById('aiCouponReason').innerText = coupon.reason || 'AI đã gợi ý mã giảm giá phù hợp.';
+        document.getElementById('couponAiResult').classList.remove('d-none');
+    }
+
+    async function generateCouponByAi() {
+        const button = document.getElementById('generateCouponBtn');
+        const campaignType = document.getElementById('couponCampaignType').value;
+        const durationDays = parseInt(document.getElementById('couponDurationDays').value) || 7;
+        const note = document.getElementById('couponAiNote').value.trim();
+
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> AI đang tạo...';
+        setCouponAiMessage('Đang phân tích chiến dịch và tạo mã...', '');
+
+        try {
+            const response = await fetch('/Admin/GenerateCoupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    campaignType,
+                    durationDays,
+                    note
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success && data.coupon) {
+                fillCouponPreview(data.coupon);
+                setCouponAiMessage(data.note || 'AI đã tạo mã giảm giá. Bạn có thể chỉnh lại rồi lưu.', 'success');
+            } else {
+                setCouponAiMessage(data.message || 'AI chưa tạo được mã giảm giá.', 'error');
+            }
+        } catch (error) {
+            console.error(error);
+            setCouponAiMessage('Lỗi kết nối khi gọi AI tạo mã giảm giá.', 'error');
+        } finally {
+            button.disabled = false;
+            button.innerHTML = '<i class="bi bi-stars me-1"></i> AI tạo mã';
+        }
+    }
+
+    async function saveAiCoupon() {
+        const button = document.getElementById('saveCouponBtn');
+        const payload = {
+            code: document.getElementById('aiCouponCode').value.trim(),
+            discountPercent: parseInt(document.getElementById('aiDiscountPercent').value) || 0,
+            discountAmount: parseFloat(document.getElementById('aiDiscountAmount').value) || 0,
+            startDate: document.getElementById('aiStartDate').value || null,
+            endDate: document.getElementById('aiEndDate').value || null,
+            isActive: document.getElementById('aiCouponActive').value === 'true'
+        };
+
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang lưu...';
+        setCouponAiMessage('Đang lưu mã giảm giá...', '');
+
+        try {
+            const response = await fetch('/Admin/CreateCoupon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                setCouponAiMessage(data.message || 'Đã lưu mã giảm giá.', 'success');
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                setCouponAiMessage(data.message || 'Chưa lưu được mã giảm giá.', 'error');
+            }
+        } catch (error) {
+            console.error(error);
+            setCouponAiMessage('Lỗi kết nối khi lưu mã giảm giá.', 'error');
+        } finally {
+            button.disabled = false;
+            button.innerHTML = '<i class="bi bi-check-circle me-1"></i> Lưu mã giảm giá';
+        }
+    }
+</script>

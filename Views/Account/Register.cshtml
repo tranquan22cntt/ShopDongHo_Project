@@ -1,0 +1,245 @@
+﻿@model ShopDongHo_Project.Models.User
+
+@{
+    ViewData["Title"] = "Đăng ký - Royal Timepieces";
+}
+
+<div class="container mt-5 mb-5" style="min-height: 70vh;">
+    <div class="row justify-content-center align-items-center">
+        <div class="col-md-6">
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-body p-5">
+
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold text-uppercase"
+                            style="color:#b8860b; letter-spacing:2px;">
+                            Tạo tài khoản
+                        </h2>
+
+                        <div style="height:1px; background:#ddd; margin:20px 0;"></div>
+                    </div>
+
+                    @if (ViewBag.error != null)
+                    {
+                        <div class="alert alert-danger rounded-4 px-4 shadow-sm border-0 mb-4">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            @ViewBag.error
+                        </div>
+                    }
+
+                    <form asp-action="Register" method="post" id="registerForm" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Họ và Tên</label>
+                            <input asp-for="FullName"
+                                   id="fullName"
+                                   class="form-control rounded-pill py-2 px-4"
+                                   placeholder="Nhập họ và tên của bạn" />
+                            <span id="fullNameError" class="text-danger small d-block mt-2"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Email</label>
+                            <input asp-for="Email"
+                                   id="email"
+                                   class="form-control rounded-pill py-2 px-4"
+                                   placeholder="email@@example.com" />
+                            <span id="emailError" class="text-danger small d-block mt-2"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Số điện thoại</label>
+                            <input asp-for="Phone"
+                                   id="phone"
+                                   class="form-control rounded-pill py-2 px-4"
+                                   placeholder="Nhập số điện thoại liên hệ" />
+                            <span id="phoneError" class="text-danger small d-block mt-2"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Mật khẩu</label>
+                            <input asp-for="Password"
+                                   id="password"
+                                   type="password"
+                                   class="form-control rounded-pill py-2 px-4"
+                                   placeholder="Tối thiểu 8 ký tự" />
+                            <span id="passwordError" class="text-danger small d-block mt-2"></span>
+
+                            <small class="text-muted d-block mt-2">
+                                Mật khẩu cần có chữ hoa, chữ thường, số và ký tự đặc biệt.
+                            </small>
+                        </div>
+
+                        <button type="submit"
+                                class="btn w-100 rounded-pill py-3 fw-bold text-uppercase shadow-sm register-btn">
+                            Đăng ký ngay
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <p class="small text-muted">
+                            Đã có tài khoản?
+                            <a asp-action="Login"
+                               class="text-decoration-none fw-bold"
+                               style="color:#b8860b;">
+                                Đăng nhập
+                            </a>
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control:focus {
+        border-color: #b8860b;
+        box-shadow: 0 0 0 0.15rem rgba(184, 134, 11, 0.15);
+    }
+
+    .input-valid {
+        border-color: #198754 !important;
+    }
+
+    .input-invalid {
+        border-color: #dc3545 !important;
+    }
+
+    .register-btn {
+        background: #ffc107;
+        color: white;
+        transition: all 0.3s ease;
+    }
+
+        .register-btn:hover {
+            background: #e0a800;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+</style>
+
+<script>
+    const fullNameInput = document.getElementById("fullName");
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+    const passwordInput = document.getElementById("password");
+    const form = document.getElementById("registerForm");
+
+    function setError(input, errorId, message) {
+        const error = document.getElementById(errorId);
+
+        if (message) {
+            error.innerText = message;
+            input.classList.remove("input-valid");
+            input.classList.add("input-invalid");
+            return false;
+        }
+
+        error.innerText = "";
+        input.classList.remove("input-invalid");
+        input.classList.add("input-valid");
+        return true;
+    }
+
+    function validateFullName() {
+        const value = fullNameInput.value.trim();
+
+        if (value.length === 0) {
+            return setError(fullNameInput, "fullNameError", "Vui lòng nhập họ và tên.");
+        }
+
+        if (value.length < 3) {
+            return setError(fullNameInput, "fullNameError", "Họ và tên phải có ít nhất 3 ký tự.");
+        }
+
+        if (!/^[a-zA-ZÀ-ỹ\s]+$/.test(value)) {
+            return setError(fullNameInput, "fullNameError", "Họ và tên không được chứa số hoặc ký tự đặc biệt.");
+        }
+
+        return setError(fullNameInput, "fullNameError", "");
+    }
+
+    function validateEmail() {
+        const value = emailInput.value.trim();
+
+        if (value.length === 0) {
+            return setError(emailInput, "emailError", "Vui lòng nhập email.");
+        }
+
+        const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+
+        if (!emailRegex.test(value)) {
+            return setError(emailInput, "emailError", "Email không đúng định dạng. Ví dụ: user@@gmail.com");
+        }
+
+        return setError(emailInput, "emailError", "");
+    }
+
+    function validatePhone() {
+        const value = phoneInput.value.trim();
+
+        if (value.length === 0) {
+            return setError(phoneInput, "phoneError", "Vui lòng nhập số điện thoại.");
+        }
+
+        const phoneRegex = /^(0|\+84)[0-9]{9,10}$/;
+
+        if (!phoneRegex.test(value)) {
+            return setError(phoneInput, "phoneError", "Số điện thoại không hợp lệ.");
+        }
+
+        return setError(phoneInput, "phoneError", "");
+    }
+
+    function validatePassword() {
+        const value = passwordInput.value;
+
+        if (value.length === 0) {
+            return setError(passwordInput, "passwordError", "Vui lòng nhập mật khẩu.");
+        }
+
+        if (value.length < 8) {
+            return setError(passwordInput, "passwordError", "Mật khẩu phải có ít nhất 8 ký tự.");
+        }
+
+        if (!/[A-Z]/.test(value)) {
+            return setError(passwordInput, "passwordError", "Mật khẩu phải có ít nhất 1 chữ hoa.");
+        }
+
+        if (!/[a-z]/.test(value)) {
+            return setError(passwordInput, "passwordError", "Mật khẩu phải có ít nhất 1 chữ thường.");
+        }
+
+        if (!/[0-9]/.test(value)) {
+            return setError(passwordInput, "passwordError", "Mật khẩu phải có ít nhất 1 chữ số.");
+        }
+
+        if (!/[\W_]/.test(value)) {
+            return setError(passwordInput, "passwordError", "Mật khẩu phải có ít nhất 1 ký tự đặc biệt, ví dụ: @@, #, $, !");
+        }
+
+        return setError(passwordInput, "passwordError", "");
+    }
+
+    fullNameInput.addEventListener("input", validateFullName);
+    emailInput.addEventListener("input", validateEmail);
+    phoneInput.addEventListener("input", validatePhone);
+    passwordInput.addEventListener("input", validatePassword);
+
+    form.addEventListener("submit", function (e) {
+        const isFullNameValid = validateFullName();
+        const isEmailValid = validateEmail();
+        const isPhoneValid = validatePhone();
+        const isPasswordValid = validatePassword();
+
+        if (!isFullNameValid || !isEmailValid || !isPhoneValid || !isPasswordValid) {
+            e.preventDefault();
+        }
+    });
+</script>
